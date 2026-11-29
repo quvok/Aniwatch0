@@ -17,7 +17,8 @@ test("home renders the catalog, hero and primary navigation", async ({ page }) =
 
   await expect(page.locator(".hero-editorial h1")).toBeVisible();
   await expect(page.locator(".hero-editorial h1")).toHaveText(SHIKI_ITEM.russian);
-  await expect(page.locator(".hero-editorial")).toHaveAttribute("style", new RegExp(SHIKI_SCREENSHOT.replaceAll(".", "\\.")));
+  const hero = page.locator(".hero-editorial");
+  await expect(hero).toHaveCSS("background-image", new RegExp(SHIKI_SCREENSHOT.replaceAll(".", "\\.") + ".*" + SHIKI_ITEM.image.original.replaceAll(".", "\\.")));
   await expect(page.locator('#site-header a[data-page="catalog"]').first()).toBeVisible();
   await expect(page.locator("#app .card").first()).toBeVisible();
   const popular = page.locator("section.shelf").filter({ has: page.getByRole("heading", { name: "Популярное", exact: true }) });
@@ -25,6 +26,11 @@ test("home renders the catalog, hero and primary navigation", async ({ page }) =
   // The offline placeholder must never replace real catalog data.
   await expect(page.locator(".offline-state")).toHaveCount(0);
   expect(metadataHosts).toEqual([]);
+
+  await hero.getByRole("button", { name: "Следующий баннер" }).click();
+  await expect(hero.getByRole("heading", { level: 1 })).toHaveText(SHIKI_NAME_MATCH.russian);
+  await expect(hero).toHaveCSS("background-image", /bleach-test\.jpg/);
+  await expect(hero).not.toHaveCSS("background-image", /uploads\/screenshot/);
 });
 
 test("catalog loads cards and sends the search query to Shikimori", async ({ page }) => {

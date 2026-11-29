@@ -42,7 +42,8 @@ export function createClient() {
 
 export const SHIKI_SCREENSHOT = "https://shikimori.io/uploads/screenshot/test.jpg";
 export const SHIKI_NAME_MATCH = {
-  ...SHIKI_ITEM, id: 4343, myanimelist_id: 21, name: "Bleach Test", russian: "Блич из Shikimori", aired_on: "2004-10-05"
+  ...SHIKI_ITEM, id: 4343, myanimelist_id: 21, name: "Bleach Test", russian: "Блич из Shikimori", aired_on: "2004-10-05",
+  image: { original: "/uploads/poster/bleach-test.jpg" }
 };
 export const SHIKI_OTHER = {
   ...SHIKI_ITEM, id: 4444, myanimelist_id: 22, name: "Third Test", russian: "Третий из Shikimori"

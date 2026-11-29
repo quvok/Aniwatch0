@@ -15,9 +15,7 @@ export function createBannerManager(options){
   if(hero&&featured.length){
    var active=featured[((index%featured.length)+featured.length)%featured.length];
    if(active&&Number(active.id)===Number(anime.id)){
-    hero.style.background=background;
-    var image=anime.ban;
-    hero.style.setProperty("--hero-poster",typeof image==="string"&&image?"url("+JSON.stringify(image)+")":"none");
+    hero.style.background=options.featuredBackground(anime);
    }
   }
  }

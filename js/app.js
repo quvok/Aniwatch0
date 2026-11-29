@@ -80,7 +80,12 @@ function shikiImageUrl(path){
  try{var parsed=new URL(url);if(/\/missing_original(?:\.[a-z0-9]+)?$/i.test(parsed.pathname))return "";return url}catch(e){return ""}
 }
 var bg=d=>{var image=shikiImageUrl(d.img);return(image?"url('"+image+"') center/cover no-repeat,":"")+gr(d)};
-var bn=d=>{var image=shikiImageUrl(d.ban);return "linear-gradient(0deg,#000 5%,rgba(0,0,0,.12) 65%,rgba(0,0,0,.08)), "+(image?"url('"+image+"') center/cover no-repeat,":"")+gr(d)};
+function bn(d,includePoster=false){
+ var images=[shikiImageUrl(d.ban)];
+ if(includePoster)images.push(shikiImageUrl(d.img));
+ var layers=[...new Set(images.filter(Boolean))].map(url=>"url('"+url.replace(/['\\]/g,"\\$&")+"') center/cover no-repeat");
+ return ["linear-gradient(0deg,#000 5%,rgba(0,0,0,.12) 65%,rgba(0,0,0,.08))",...layers,gr(d)].join(", ");
+}
 var fm=t=>{t=Math.floor(t);return(t/60|0)+":"+("0"+t%60).slice(-2)};
 function card(d,pr,href,badge){return renderAnimeCard(d,{state:S,background:bg,progress:pr,href:href||titleUrl(d.id),badge:badge,imageUrl:optimizedPoster})}
 function optimizedPoster(path){if(!path)return "";var value=shikiImageUrl(path);if(document.documentElement.dataset.dataSaver!=="true")return value;return value.replace(/\/cover\/large\//,"/cover/medium/").replace(/\/original\//,"/preview/")}
@@ -167,8 +172,7 @@ function featured(){
  var d=H[featuredIndex%H.length]||D[0];
  var rd=shortDesc(d.d,190);
  var rating=d.r?Number(d.r).toFixed(1):"—";
- var banner=shikiImageUrl(d.ban)||shikiImageUrl(d.img);
- return '<section class="hero hero-editorial aurora-hero" style="--hero-poster:'+(banner?"url(\'"+banner+"\')":"none")+';background:'+bn(d)+'">'+
+ return '<section class="hero hero-editorial aurora-hero" style="background:'+esc(bn(d,true))+'">'+
   '<div class="hero-copy">'+
    '<div class="eyebrow"><span class="live-dot"></span> В центре внимания</div>'+
    '<small class="hero-meta">'+d.g.slice(0,3).map(esc).join(" · ")+' <i>•</i> '+esc(d.y)+' <i>•</i> '+esc(d.s||"Аниме")+'</small>'+
@@ -1211,8 +1215,8 @@ async function xshikiPosters(L,{resolveMalIds=false}={}){
   else{poster.style.background=bg(d);var img=poster.querySelector(".poster-image");if(!img){img=document.createElement("img");img.className="poster-image";img.alt="";img.loading="lazy";img.fetchPriority="low";img.decoding="async";poster.prepend(img)}if(img.src!==d.img)img.src=d.img;img.onerror=function(){var fallback=d.posterFallback;if(fallback&&this.dataset.posterFallback!=="used"){this.dataset.posterFallback="used";this.src=fallback;return}this.removeAttribute("src");this.style.display="none"};var letter=poster.querySelector("i");if(letter)letter.remove()}
  });
  var current=M[routeArgs()[0]],player=$(".player");if(current&&player&&shikiImageUrl(current.img))player.style.background=bn(current);
- var hero=$("#hw .hero-editorial"),featuredItem=H[featuredIndex%H.length],heroImage=shikiImageUrl(featuredItem?.ban||featuredItem?.img);
- if(hero&&heroImage)hero.style.setProperty("--hero-poster","url("+JSON.stringify(heroImage)+")");
+ var hero=$("#hw .hero-editorial"),featuredItem=H[featuredIndex%H.length];
+ if(hero&&featuredItem)hero.style.background=bn(featuredItem,true);
  sv();
 }
 function dHasImage(list,id){
@@ -1300,7 +1304,8 @@ var bannerManager=createBannerManager({
  getFeaturedIndex:()=>featuredIndex,
  getPlayer:()=>P,
  isTitleRoute:id=>isRoute("title",id),
- background:bn
+ background:bn,
+ featuredBackground:anime=>bn(anime,true)
 });
 var xvt=V.title;V.title=p=>{xvt(p);bannerManager.load(M[+p[0]])};
 var xvw=V.watch;V.watch=p=>{xvw(p);bannerManager.load(M[+p[0]])};
