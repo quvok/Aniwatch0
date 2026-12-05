@@ -15,10 +15,10 @@ test("home renders the catalog, hero and primary navigation", async ({ page }) =
   });
   await page.goto("/");
 
-  await expect(page.locator(".home-feature h1")).toBeVisible();
-  await expect(page.locator(".home-feature h1")).toHaveText(SHIKI_ITEM.russian);
-  const hero = page.locator(".home-feature");
-  await expect(hero.locator(".home-feature-art")).toHaveCSS("background-image", new RegExp(SHIKI_SCREENSHOT.replaceAll(".", "\\.") + ".*" + SHIKI_ITEM.image.original.replaceAll(".", "\\.")));
+  await expect(page.locator(".hero-editorial h1")).toBeVisible();
+  await expect(page.locator(".hero-editorial h1")).toHaveText(SHIKI_ITEM.russian);
+  const hero = page.locator(".hero-editorial");
+  await expect(hero).toHaveCSS("background-image", new RegExp(SHIKI_SCREENSHOT.replaceAll(".", "\\.") + ".*" + SHIKI_ITEM.image.original.replaceAll(".", "\\.")));
   await expect(page.locator('#site-header a[data-page="catalog"]').first()).toBeVisible();
   await expect(page.locator("#app .card").first()).toBeVisible();
   const popular = page.locator("section.shelf").filter({ has: page.getByRole("heading", { name: "Популярное", exact: true }) });
@@ -29,8 +29,8 @@ test("home renders the catalog, hero and primary navigation", async ({ page }) =
 
   await hero.getByRole("button", { name: "Следующий баннер" }).click();
   await expect(hero.getByRole("heading", { level: 1 })).toHaveText(SHIKI_NAME_MATCH.russian);
-  await expect(hero.locator(".home-feature-art")).toHaveCSS("background-image", /bleach-test\.jpg/);
-  await expect(hero.locator(".home-feature-art")).not.toHaveCSS("background-image", /uploads\/screenshot/);
+  await expect(hero).toHaveCSS("background-image", /bleach-test\.jpg/);
+  await expect(hero).not.toHaveCSS("background-image", /uploads\/screenshot/);
 });
 
 test("catalog loads cards and sends the search query to Shikimori", async ({ page }) => {
@@ -137,32 +137,4 @@ test("imports a public Shikimori library from the profile page", async ({ page }
   expect(state.rate[String(SHIKI_INTERNAL_ID)]).toBe(4);
   expect(state.watchedEpisodes[String(SHIKI_INTERNAL_ID)]).toEqual([1, 2, 3]);
   expect(state.watchlist["1000005555"]).toBe("completed");
-});
-
-test("home links saved progress, upcoming episodes and catalog search", async ({ page }) => {
-  await page.addInitScript(id => {
-    const state = JSON.parse(localStorage.getItem("aw") || "{}");
-    state.hist = { [id]: { ep: 5, t: 300, duration: 1200, at: Date.now() } };
-    localStorage.setItem("aw", JSON.stringify(state));
-  }, SHIKI_INTERNAL_ID);
-  await page.route("**/api/calendar", route => route.fulfill({ json: [{
-    anime: SHIKI_ITEM,
-    next_episode: 6,
-    next_episode_at: new Date(Date.now() + 86400000).toISOString()
-  }] }));
-  await page.goto("/");
-
-  const resume = page.locator("#continue-shelf");
-  await expect(resume.getByRole("link", { name: /Наруто Тест.*Серия 5/ }))
-    .toHaveAttribute("href", `watch.html?id=${SHIKI_INTERNAL_ID}&ep=5`);
-  await resume.getByRole("button", { name: "Добавить в избранное" }).click();
-  await expect(resume.getByRole("button", { name: "Убрать из избранного" })).toBeFocused();
-
-  const upcoming = page.locator("#home-airing-list").getByRole("link", { name: /Серия 6/ });
-  await expect(upcoming).toHaveAttribute("href", `anime.html?id=${SHIKI_INTERNAL_ID}`);
-
-  const search = page.getByRole("searchbox", { name: "Найти аниме" });
-  await search.fill("наруто");
-  await search.press("Enter");
-  await expect(page).toHaveURL(/catalog\.html\?q=%D0%BD%D0%B0%D1%80%D1%83%D1%82%D0%BE/i);
 });

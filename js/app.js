@@ -9,7 +9,7 @@ import { activePage as getActivePage, updateNavigation, renderRoute, pageUrl, ti
 import { renderSiteHeader } from "./components/site-header.js";
 import { renderFavorites, renderMyList, renderProfile, renderPublicProfile } from "./pages/collection.js";
 import { renderCatalogPage } from "./pages/catalog.js";
-import { renderContinueShelf, renderHomePage } from "./pages/home.js";
+import { renderHomePage } from "./pages/home.js";
 import { renderAnimePage } from "./pages/anime.js";
 import { renderWatchPage } from "./pages/watch.js";
 import { renderRandomLoading, renderRandomError } from "./pages/discovery.js";
@@ -84,7 +84,6 @@ function bn(d,includePoster=false){
  var images=[shikiImageUrl(d.ban)];
  if(includePoster)images.push(shikiImageUrl(d.img));
  var layers=[...new Set(images.filter(Boolean))].map(url=>"url('"+url.replace(/['\\]/g,"\\$&")+"') center/cover no-repeat");
- if(includePoster)return [...layers,"linear-gradient(145deg,var(--home-panel),var(--home-line))"].join(", ");
  return ["linear-gradient(0deg,#000 5%,rgba(0,0,0,.12) 65%,rgba(0,0,0,.08))",...layers,gr(d)].join(", ");
 }
 var fm=t=>{t=Math.floor(t);return(t/60|0)+":"+("0"+t%60).slice(-2)};
@@ -172,30 +171,27 @@ var featuredIndex=0;
 function featured(){
  var d=H[featuredIndex%H.length]||D[0];
  var rd=shortDesc(d.d,190);
- var facts=[d.y||"",...d.g.slice(0,2).map(un),epLabel(d)].filter(Boolean);
- return '<section class="home-feature" aria-labelledby="home-feature-title">'+
+ var rating=d.r?Number(d.r).toFixed(1):"—";
+ return '<section class="hero hero-editorial aurora-hero" style="background:'+esc(bn(d,true))+'">'+
   '<div class="hero-copy">'+
-   '<h1 id="home-feature-title">'+esc(un(d.n))+'</h1>'+
-   '<p class="home-feature-meta">'+facts.map(esc).join(" · ")+'</p>'+
-   (rd?'<p id="featured-desc" data-id="'+d.id+'">'+esc(rd)+'</p>':"")+
+   '<div class="eyebrow"><span class="live-dot"></span> В центре внимания</div>'+
+   '<small class="hero-meta">'+d.g.slice(0,3).map(esc).join(" · ")+' <i>•</i> '+esc(d.y)+' <i>•</i> '+esc(d.s||"Аниме")+'</small>'+
+   '<h1>'+esc(d.n)+'</h1>'+
+   '<p id="featured-desc" data-id="'+d.id+'">'+esc(rd)+'</p>'+
+   '<div class="hero-facts">'+
+    '<span class="hero-rating"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m10 1.8 2.45 5 5.52.8-3.99 3.89.94 5.5L10 14.4l-4.92 2.59.94-5.5L2.03 7.6l5.52-.8L10 1.8Z" fill="currentColor"/></svg><b>'+rating+'</b></span>'+
+    '<span class="hero-episodes" id="featured-count" data-id="'+d.id+'">'+esc(epLabel(d))+'</span>'+
+   '</div>'+
    '<div class="acts">'+
     '<a class="btn hero-watch" href="'+watchUrl(d.id,1)+'"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3.8c0-.8.9-1.3 1.6-.9l9 5.2a1 1 0 0 1 0 1.8l-9 5.2c-.7.4-1.6-.1-1.6-.9V3.8Z" fill="currentColor"/></svg><span>Смотреть</span></a>'+
     '<a class="btn ghost hero-details" href="'+titleUrl(d.id)+'"><span>Подробнее</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a>'+
    '</div>'+
   '</div>'+
 
-  '<div class="home-feature-art" aria-hidden="true" style="background:'+esc(bn(d,true))+'"></div>'+
-  (H.length>1?'<div class="home-feature-controls">'+[[-1,"Предыдущий баннер","m14.5 5-7 7 7 7"],[1,"Следующий баннер","m9.5 5 7 7-7 7"]].map(([step,label,path])=>
-   '<button type="button" data-a="slide" data-v="'+step+'" aria-label="'+label+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'
-  ).join("")+'</div><span class="home-feature-position" role="status">'+(featuredIndex+1)+' / '+H.length+'</span>':"")+
+  (H.length>1?'<button class="hero-arrow hero-prev" data-a="slide" data-v="-1" aria-label="Предыдущий баннер"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="hero-arrow hero-next" data-a="slide" data-v="1" aria-label="Следующий баннер"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="hero-dots">'+H.map((x,i)=>'<button data-a="slide-to" data-v="'+i+'" class="'+(i===featuredIndex%H.length?"on":"")+'" aria-label="Баннер '+(i+1)+'"></button>').join("")+'</div>':"")+
  '</section>';
 }
-function showFeatured(){
- var hw=$("#hw");if(!hw)return;
- var previous=document.activeElement;
- hw.innerHTML=featured();
- if(previous?.matches('[data-a="slide"]'))hw.querySelector('[data-a="slide"][data-v="'+previous.dataset.v+'"]')?.focus({preventScroll:true});
-}
+function showFeatured(){var hw=$("#hw");if(hw)hw.innerHTML=featured()}
 function animeProgress(d){
  var total=availableEpCount(d)||epTotal(d);
  if(!total)return 0;
@@ -203,48 +199,8 @@ function animeProgress(d){
  return Math.min(100,Math.round(watched/total*100));
 }
 function continueWatchingEntries(){return Object.keys(S.hist||{}).map(k=>{var anime=M[k],history=S.hist[k],episode=Number(history&&history.ep);if(!(Number(k)>0&&anime&&history&&episode>0))return null;if(watchedFor(k).includes(episode)){episode=nextUnwatchedEpisode(anime,episode);if(!episode)return null;return {id:k,episode,time:0,duration:0,at:Number(history.at)||0,speed:Number(history.speed)||1}}return {id:k,episode,time:Math.max(0,Number(history.t)||0),duration:Math.max(0,Number(history.duration)||0),at:Number(history.at)||0,speed:Number(history.speed)||1}}).filter(Boolean).sort((a,b)=>b.at-a.at).slice(0,6)}
-function continueWatchingCards(){
- return continueWatchingEntries().map(entry=>{
-  var anime=M[entry.id],poster=optimizedPoster(anime.ban||anime.img);
-  var progress=entry.duration>0?Math.min(100,Math.round(entry.time/entry.duration*100)):0;
-  var position=entry.duration>0?" · "+fm(entry.time)+" / "+fm(entry.duration):"";
-  var favorite=S.fav.includes(anime.id);
-  return '<article class="home-resume-card"><a href="'+watchUrl(entry.id,entry.episode)+'">'+
-   '<span class="home-resume-image">'+(poster?'<img src="'+esc(poster)+'" alt="" loading="lazy" decoding="async">':"")+'</span>'+
-   '<span class="home-resume-progress" aria-hidden="true"><span style="width:'+progress+'%"></span></span>'+
-   '<strong>'+esc(un(anime.n))+'</strong><small>Серия '+entry.episode+position+'</small></a>'+
-   '<button class="home-resume-favorite" type="button" data-a="fav" data-i="'+anime.id+'" aria-pressed="'+favorite+
-   '" aria-label="'+(favorite?"Убрать из избранного":"Добавить в избранное")+'">'+(favorite?"♥":"♡")+'</button></article>';
- });
-}
-function refreshContinueShelf(){
- var host=$("#continue-shelf");
- if(!host)return;
- var active=document.activeElement;
- var favoriteId=host.contains(active)&&active.matches('[data-a="fav"]')?active.dataset.i:null;
- host.outerHTML=renderContinueShelf(continueWatchingCards());
- if(favoriteId)$("#continue-shelf")?.querySelector('[data-i="'+favoriteId+'"]')?.focus({preventScroll:true});
-}
-function renderHomeAiringItem({href,title,poster,detail}){
- return '<li><a href="'+href+'"><span class="home-airing-image">'+(poster?'<img src="'+esc(poster)+'" alt="" loading="lazy" decoding="async">':"")+
-  '</span><span><strong>'+esc(title)+'</strong><small>'+esc(detail)+'</small></span></a></li>';
-}
-async function loadHomeAiring(host){
- if(!host)return;
- try{
-  var now=Date.now();
-  var events=(await fetchShikimoriCalendar()).filter(event=>Date.parse(event.airingAt)>=now)
-   .sort((a,b)=>Date.parse(a.airingAt)-Date.parse(b.airingAt)).slice(0,3);
-  if(!host.isConnected||!events.length)return;
-  var format=new Intl.DateTimeFormat("ru",{weekday:"short",hour:"2-digit",minute:"2-digit"});
-  host.innerHTML=events.map(event=>renderHomeAiringItem({
-   href:titleUrl(1000000000+event.shikimoriId),
-   title:event.title,
-   poster:optimizedPoster(event.poster),
-   detail:"Серия "+event.nextEpisode+" · "+format.format(new Date(event.airingAt))
-  })).join("");
- }catch(error){console.warn("[AniWatch] Homepage airing schedule unavailable:",error)}
-}
+function continueWatchingCards(){return continueWatchingEntries().map(entry=>{var progress=entry.duration>0?Math.min(100,Math.round(entry.time/entry.duration*100)):null;return card(M[entry.id],progress,watchUrl(entry.id,entry.episode),"Серия "+entry.episode)})}
+function refreshContinueShelf(){var host=$("#continue-shelf");if(!host)return;var cards=continueWatchingCards();host.outerHTML=row("Продолжить просмотр",cards.length?cards:['<p class="m">Начни смотреть аниме — здесь появится твой прогресс.</p>'],"Вернись к серии, на которой остановился","continue-shelf")}
 
 var cloudRefreshPromise=null,cloudRefreshAt=0;
 async function refreshCloudProgress(force=false){
@@ -274,16 +230,14 @@ V.home=()=>{
  var cont=continueWatchingCards();
  var source=homeCollections;
  var popular=source.popular.map(d=>{M[d.id]=d;return card(d)});
- var ongoing=source.ongoing.slice(0,3).map(d=>{
-  M[d.id]=d;
-  return renderHomeAiringItem({href:titleUrl(d.id),title:un(d.n),poster:optimizedPoster(d.img),detail:d.ae?"Вышло серий: "+d.ae:"В эфире"});
- });
+ var ongoing=source.ongoing.map(d=>{M[d.id]=d;return card(d)});
  var recent=source.recent.map(d=>{M[d.id]=d;return card(d)});
  renderHomePage({app,featured:featured(),continueCards:cont,popularCards:popular,ongoingCards:ongoing,recentCards:recent,row});
  var genreSelect=$("#tonight-genre");if(genreSelect){genreSelect.innerHTML='<option value="">Загружаем жанры…</option>';fetchShikimoriGenreList().then(list=>{if(activePage()!=="home"||!$("#tonight-genre"))return;var genres=(list||[]).filter(g=>g&&g.kind==="genre"&&String(g.entry_type||"").toLowerCase()==="anime").map(g=>({id:String(g.id||""),name:String(g.russian||g.name||"")})).filter(g=>g.id&&g.name).sort((a,b)=>a.name.localeCompare(b.name,"ru"));$("#tonight-genre").innerHTML='<option value="">Любой</option>'+genres.map(g=>'<option value="'+esc(g.id)+'">'+esc(g.name)+'</option>').join("")}).catch(error=>{console.warn("[AniWatch] Tonight picker genres unavailable:",error);if($("#tonight-genre"))$("#tonight-genre").innerHTML='<option value="">Любой</option>'})}
  bannerManager.loadFeatured(H).catch(error=>console.warn("[AniWatch] Featured banners could not be loaded:",error));
  loadHomeRecommendations();
- loadHomeAiring($("#home-airing-list"));
+ refreshContinueShelf();
+ if(H.length>1&&document.documentElement.dataset.dataSaver!=="true")T.push(setInterval(()=>{featuredIndex=(featuredIndex+1)%H.length;showFeatured()},7000));
 
 };
 
@@ -1261,7 +1215,7 @@ async function xshikiPosters(L,{resolveMalIds=false}={}){
   else{poster.style.background=bg(d);var img=poster.querySelector(".poster-image");if(!img){img=document.createElement("img");img.className="poster-image";img.alt="";img.loading="lazy";img.fetchPriority="low";img.decoding="async";poster.prepend(img)}if(img.src!==d.img)img.src=d.img;img.onerror=function(){var fallback=d.posterFallback;if(fallback&&this.dataset.posterFallback!=="used"){this.dataset.posterFallback="used";this.src=fallback;return}this.removeAttribute("src");this.style.display="none"};var letter=poster.querySelector("i");if(letter)letter.remove()}
  });
  var current=M[routeArgs()[0]],player=$(".player");if(current&&player&&shikiImageUrl(current.img))player.style.background=bn(current);
- var hero=$("#hw .home-feature-art"),featuredItem=H[featuredIndex%H.length];
+ var hero=$("#hw .hero-editorial"),featuredItem=H[featuredIndex%H.length];
  if(hero&&featuredItem)hero.style.background=bn(featuredItem,true);
  sv();
 }
@@ -1467,7 +1421,7 @@ function syncCatalogUrl(){
 function draw(){renderRoute(V,T,()=>{P=null;if(INLINE_STREAM_PLAYER){INLINE_STREAM_PLAYER.destroy();INLINE_STREAM_PLAYER=null}},S);var visible=[];document.querySelectorAll("[data-anime-id]").forEach(el=>{var d=M[Number(el.dataset.animeId)];if(d)visible.push(d)});if(activePage()==="title"||activePage()==="watch"){var current=M[routeArgs()[0]];if(current)visible.push(current)}if(visible.length)xshikiPosters([...new Map(visible.map(d=>[d.id,d])).values()])}
 function msg(a,t){var m=$("#ms");if(!m)return;var d=document.createElement("div"),e=document.createElement("em");e.textContent=a;d.append(e,document.createTextNode(String(t||"")));m.append(d);m.scrollTop=1e5}
 
-var heroTouch=null;listen(document,"touchstart",e=>{var h=e.target.closest("#hw .home-feature");if(!h||e.touches.length!==1)return;heroTouch={x:e.touches[0].clientX,y:e.touches[0].clientY}},{passive:true});listen(document,"touchend",e=>{if(!heroTouch)return;var p=heroTouch;heroTouch=null;if(!e.changedTouches.length||H.length<2)return;var dx=e.changedTouches[0].clientX-p.x,dy=e.changedTouches[0].clientY-p.y;if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)*1.25){featuredIndex=(featuredIndex+(dx<0?1:-1)+H.length)%H.length;showFeatured()}},{passive:true});
+var heroTouch=null;listen(document,"touchstart",e=>{var h=e.target.closest("#hw .hero-editorial");if(!h||e.touches.length!==1)return;heroTouch={x:e.touches[0].clientX,y:e.touches[0].clientY}},{passive:true});listen(document,"touchend",e=>{if(!heroTouch)return;var p=heroTouch;heroTouch=null;if(!e.changedTouches.length||H.length<2)return;var dx=e.changedTouches[0].clientX-p.x,dy=e.changedTouches[0].clientY-p.y;if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)*1.25){featuredIndex=(featuredIndex+(dx<0?1:-1)+H.length)%H.length;showFeatured()}},{passive:true});
 listen(document,"click",e=>{var t=e.target.closest("[data-a]");if(!t)return;var a=t.dataset.a,i=+t.dataset.i,v=t.dataset.v;
  if(a==="theme-toggle"){e.preventDefault();const next=document.documentElement.dataset.theme==="light"?"dark":"light";applySiteTheme(next);try{localStorage.setItem("aw.theme",next)}catch(error){}const light=next==="light";t.innerHTML=light?'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 13A8.5 8.5 0 0 1 11 3.1 8.5 8.5 0 1 0 20.9 13Z"></path></svg>';t.setAttribute("aria-label",light?"Переключить на тёмную тему":"Переключить на светлую тему");t.title=light?"Тёмная тема":"Светлая тема"}
  else if(a==="theme-set"){e.preventDefault();const preference=applySiteTheme(v);try{localStorage.setItem("aw.theme",preference)}catch(error){}document.querySelectorAll("[data-a='theme-set']").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.v===preference)));toast(preference==="light"?"Светлая тема включена":preference==="system"?"Используется тема системы":"Тёмная тема включена")}
@@ -1556,6 +1510,7 @@ listen(document,"click",e=>{var t=e.target.closest("[data-a]");if(!t)return;var 
  else if(a==="collection-remove-item"){removeCollectionAnime(t.dataset.id).then(()=>loadCollectionsView(routeArgs())).then(()=>toast("Аниме удалено из коллекции")).catch(error=>toast(error.message||"Не удалось удалить"))}
  else if(a==="collection-delete"){if(!confirm("Удалить коллекцию вместе со всеми её аниме и оценками?"))return;var collectionId=new URLSearchParams(location.search).get("id");deleteCollection(collectionId).then(()=>{toast("Коллекция удалена");location.href="collections.html"}).catch(error=>toast(error.message||"Не удалось удалить коллекцию"))}
  else if(a=="slide"&&H.length>1){featuredIndex=(featuredIndex+(+v)+H.length)%H.length;showFeatured()}
+ else if(a=="slide-to"&&H.length>1){featuredIndex=(+v)%H.length;showFeatured()}
  else if(a=="pp"&&P){P.on=!P.on;tick(0);pauseSave();broadcastPlayback("playback")}
  else if(a=="sp"&&P){var s=[1,1.25,1.5,2];P.sp=s[(s.indexOf(P.sp)+1)%4];t.textContent=P.sp+"×";broadcastPlayback("playback")}
  else if(a=="seek"&&P){var r=t.getBoundingClientRect();P.t=Math.round((e.clientX-r.left)/r.width*DUR);tick(0);broadcastPlayback("playback")}
