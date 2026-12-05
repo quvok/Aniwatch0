@@ -11,7 +11,7 @@ export function createBannerManager(options){
   var playerElement=document.querySelector(".player");
   if(playerElement&&player&&player.d&&Number(player.d.id)===Number(anime.id))playerElement.style.background=background;
   var featured=options.getFeatured()||[],index=Number(options.getFeaturedIndex())||0;
-  var hero=document.querySelector("#hw .hero-editorial");
+  var hero=document.querySelector("#hw .home-feature-art");
   if(hero&&featured.length){
    var active=featured[((index%featured.length)+featured.length)%featured.length];
    if(active&&Number(active.id)===Number(anime.id)){

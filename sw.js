@@ -1,7 +1,7 @@
-var V="aw-v237",SHELL=[
+var V="aw-v238",SHELL=[
  "./","index.html","stats.html","catalog.html","favorites.html","lists.html","together.html",
  "profile.html","random.html","anime.html","watch.html","collections.html","calendar.html",
- "css/style.css","css/brand-refresh.css","css/favorite-position-fix.css","css/home-banner-background.css",
+ "css/style.css","css/brand-refresh.css","css/favorite-position-fix.css","css/home-banner-background.css","css/home-editorial.css",
  "js/app.js","js/components/site-header.js","js/components/anime-card.js","js/components/banner.js",
  "js/api/shikimori.js","js/api/anilibria.js","js/api/genders.js","js/api/kodik.js","js/api/kodik-replacer.js",
  "js/core/anime-theme.js","js/core/storage.js","js/core/library-import.js","js/core/recommendations.js",

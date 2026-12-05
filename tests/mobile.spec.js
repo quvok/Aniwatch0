@@ -9,7 +9,7 @@ test("mobile layout keeps primary navigation and the hero inside the viewport", 
   await page.goto("/");
 
   await expect(page.locator("#mobile-bottom-nav")).toBeVisible();
-  await expect(page.locator(".hero-editorial h1")).toBeVisible();
+  await expect(page.locator(".home-feature h1")).toBeVisible();
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
