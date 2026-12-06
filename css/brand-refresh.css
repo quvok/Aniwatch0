@@ -438,3 +438,26 @@ body{
  .tonight-pick .card{width:88px}
 }
 .tonight-fallback-note{max-width:470px;margin:12px 0 0;padding:10px 12px;border-left:2px solid var(--ac);background:var(--sf2);color:var(--mt);font-size:11px;line-height:1.5}
+
+#site-header .site-language {
+  appearance: none;
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 0 9px;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  background: var(--sf2);
+  color: var(--tx);
+  font-size: 13px;
+  font-weight: 750;
+  cursor: pointer;
+}
+#site-header .site-language:focus-visible {
+  outline: 2px solid var(--ac);
+  outline-offset: 2px;
+}
+@media (max-width: 360px) {
+  #site-header .header-top { gap: 8px; }
+  #site-header .header-tools { gap: 5px; }
+  #site-header .site-language { padding-inline: 7px; }
+}

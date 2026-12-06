@@ -1,9 +1,10 @@
+import { tr } from "./i18n.js";
 import { getSupabaseClient } from "./supabase.js";
 
 function messageFor(error) {
-  if (error?.code === "23505") return "Заявка или приглашение уже существует.";
-  if (error?.code === "42501" || error?.code === "PGRST301") return "Недостаточно прав. Обнови страницу и войди в аккаунт.";
-  return error?.message || "Не удалось выполнить запрос.";
+  if (error?.code === "23505") return tr("Заявка или приглашение уже существует.", "La solicitud o la invitación ya existe.");
+  if (error?.code === "42501" || error?.code === "PGRST301") return tr("Недостаточно прав. Обнови страницу и войди в аккаунт.", "No tienes permiso. Actualiza la página e inicia sesión.");
+  return error?.message || tr("Не удалось выполнить запрос.", "No se pudo completar la solicitud.");
 }
 
 async function checked(query) {
@@ -16,8 +17,8 @@ export async function searchProfiles(query, userId) {
   // Escape PostgREST ILIKE metacharacters so a nickname search cannot turn
   // into an unrestricted wildcard query.
   const q = String(query || "").trim().replace(/[%,_\\()]/g, " ").replace(/\s+/g, " ").slice(0, 32);
-  if (!userId) throw new Error("Войди в аккаунт, чтобы искать друзей.");
-  if (q.length < 2) throw new Error("Введи минимум 2 символа ника.");
+  if (!userId) throw new Error(tr("Войди в аккаунт, чтобы искать друзей.", "Inicia sesión para buscar amigos."));
+  if (q.length < 2) throw new Error(tr("Введи минимум 2 символа ника.", "Introduce al menos 2 caracteres del nombre de usuario."));
   const client = await getSupabaseClient();
   return (await checked(client.from("profiles")
     .select("id,username,avatar_url")
@@ -28,7 +29,7 @@ export async function searchProfiles(query, userId) {
 }
 
 export async function loadSocialHub(userId) {
-  if (!userId) throw new Error("Войди в аккаунт, чтобы открыть друзей.");
+  if (!userId) throw new Error(tr("Войди в аккаунт, чтобы открыть друзей.", "Inicia sesión para ver tus amigos."));
   const client = await getSupabaseClient();
   const [friendRows, inviteRows] = await Promise.all([
     checked(client.from("friend_requests")
@@ -66,15 +67,15 @@ export async function loadSocialHub(userId) {
 }
 
 export async function sendFriendRequest(userId, recipientId) {
-  if (!userId || !recipientId || userId === recipientId) throw new Error("Нельзя добавить этот аккаунт.");
+  if (!userId || !recipientId || userId === recipientId) throw new Error(tr("Нельзя добавить этот аккаунт.", "No puedes añadir esta cuenta."));
   const client = await getSupabaseClient();
   const existing = await checked(client.from("friend_requests")
     .select("id,sender_id,recipient_id,status")
     .or("and(sender_id.eq." + userId + ",recipient_id.eq." + recipientId + "),and(sender_id.eq." + recipientId + ",recipient_id.eq." + userId + ")")
     .limit(1));
   const row = existing?.[0];
-  if (row?.status === "accepted") throw new Error("Вы уже друзья.");
-  if (row?.status === "pending" && row.sender_id === userId) throw new Error("Заявка уже отправлена.");
+  if (row?.status === "accepted") throw new Error(tr("Вы уже друзья.", "Ya son amigos."));
+  if (row?.status === "pending" && row.sender_id === userId) throw new Error(tr("Заявка уже отправлена.", "Ya enviaste una solicitud."));
   if (row?.status === "pending" && row.recipient_id === userId) {
     await checked(client.from("friend_requests").update({ status: "accepted", updated_at: new Date().toISOString() }).eq("id", row.id).select("id").single());
     return "accepted";
@@ -93,7 +94,7 @@ export async function respondFriendRequest(requestId, userId, accept) {
 }
 
 export async function removeFriend(requestId) {
-  if (!requestId) throw new Error("Не удалось определить связь.");
+  if (!requestId) throw new Error(tr("Не удалось определить связь.", "No se pudo encontrar la solicitud."));
   const client = await getSupabaseClient();
   // DELETE without SELECT can report success with zero affected rows under RLS.
   // Require the deleted row so the UI never shows a false success.
@@ -106,7 +107,7 @@ export async function sendWatchInvite(userId, friendId, roomCode, animeId, episo
   const normalizedEpisode = Math.max(1, Math.floor(Number(episode) || 1));
   if (!userId || !friendId || userId === friendId || !/^[A-Z0-9]{6,12}$/.test(normalizedCode)
     || !Number.isSafeInteger(normalizedAnimeId) || normalizedAnimeId <= 0) {
-    throw new Error("Сначала создай комнату и выбери друга.");
+    throw new Error(tr("Сначала создай комнату и выбери друга.", "Primero crea una sala y elige un amigo."));
   }
   const client = await getSupabaseClient();
   const existing = await checked(client.from("watch_party_invites")
@@ -114,7 +115,7 @@ export async function sendWatchInvite(userId, friendId, roomCode, animeId, episo
     .eq("inviter_id", userId).eq("invitee_id", friendId)
     .eq("room_code", normalizedCode).eq("status", "pending").limit(1));
   if (existing?.[0]) {
-    if (Date.parse(existing[0].expires_at) > Date.now()) throw new Error("Ты уже приглашал этого друга в текущую комнату.");
+    if (Date.parse(existing[0].expires_at) > Date.now()) throw new Error(tr("Ты уже приглашал этого друга в текущую комнату.", "Ya invitaste a este amigo a la sala."));
     await checked(client.from("watch_party_invites").delete().eq("id", existing[0].id).select("id").single());
   }
   return checked(client.from("watch_party_invites").insert({
@@ -136,7 +137,7 @@ export async function respondWatchInvite(inviteId, userId, accept) {
 }
 
 export async function subscribeSocialUpdates(userId, onChange) {
-  if (!userId) throw new Error("Не удалось определить аккаунт для обновлений.");
+  if (!userId) throw new Error(tr("Не удалось определить аккаунт для обновлений.", "No se pudo identificar la cuenta para recibir actualizaciones."));
   const client = await getSupabaseClient();
   const channel = client.channel("aw-social-" + userId)
     .on("postgres_changes", { event: "*", schema: "public", table: "friend_requests" }, onChange)

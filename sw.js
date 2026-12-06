@@ -1,12 +1,12 @@
-var V="aw-v237",SHELL=[
+var V="aw-v238",SHELL=[
  "./","index.html","stats.html","catalog.html","favorites.html","lists.html","together.html",
  "profile.html","random.html","anime.html","watch.html","collections.html","calendar.html",
  "css/style.css","css/brand-refresh.css","css/favorite-position-fix.css","css/home-banner-background.css",
  "js/app.js","js/components/site-header.js","js/components/anime-card.js","js/components/banner.js",
- "js/api/shikimori.js","js/api/anilibria.js","js/api/genders.js","js/api/kodik.js","js/api/kodik-replacer.js",
- "js/core/anime-theme.js","js/core/storage.js","js/core/library-import.js","js/core/recommendations.js",
+ "js/api/shikimori.js","js/api/animeav1.js","js/api/anilibria.js","js/api/genders.js","js/api/kodik.js","js/api/kodik-replacer.js",
+ "js/core/anime-theme.js","js/core/i18n.js","js/core/anime-language.js","js/core/anime-titles-es.js","js/core/anime-labels.js","js/core/storage.js","js/core/library-import.js","js/core/recommendations.js",
  "js/core/router.js","js/core/supabase.js","js/core/calendar-push.js","js/core/analytics.js",
- "js/core/collections.js","js/core/rooms.js","js/core/friends.js","js/core/streaming-player.js","js/core/events.js","js/core/plot-tags.js",
+ "js/core/collections.js","js/core/rooms.js","js/core/friends.js","js/core/streaming-player.js","js/core/animeav1-player.js","js/core/events.js","js/core/plot-tags.js",
  "js/pages/calendar.js","js/pages/stats.js","js/pages/collections.js","js/pages/collection.js","js/pages/catalog.js",
  "js/pages/discovery.js","js/pages/together.js","js/pages/watch.js","js/pages/anime.js","js/pages/home.js",
  "manifest.webmanifest","icons/icon.svg","icons/icon-192.png","icons/icon-512.png"

@@ -1,3 +1,4 @@
+import { tr } from "./i18n.js";
 import { getSupabaseClient } from "./supabase.js";
 let activeChannel = null;
 let activeClient = null;
@@ -13,7 +14,7 @@ export async function connectRoom(code,handlers={}) {
  const client=await getSupabaseClient();
  await disconnectRoom();
  const roomCode=String(code||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,12);
- if(!roomCode)throw new Error("Не указан код комнаты.");
+ if(!roomCode)throw new Error(tr("Не указан код комнаты.", "No se indicó el código de la sala."));
  const presenceKey=globalThis.crypto?.randomUUID?.()||("guest-"+Math.random().toString(36).slice(2));
  const channel=client.channel("aw-room-"+roomCode,{config:{broadcast:{self:false,ack:true},presence:{key:presenceKey}}});
  channel.on("broadcast",{event:"room-event"},message=>{if(typeof handlers.onEvent==="function")handlers.onEvent(message.payload||{})})

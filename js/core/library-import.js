@@ -1,3 +1,4 @@
+import { tr } from "./i18n.js";
 // Import of a public anime list from Shikimori or AniList.
 //
 // Both services expose public lists without OAuth, so the import can stay a
@@ -78,7 +79,7 @@ function watchedRange(count) {
 }
 
 export function mapShikimoriRates(rates) {
-  if (!Array.isArray(rates)) throw new Error("Shikimori вернул неожиданный ответ.");
+  if (!Array.isArray(rates)) throw new Error(tr("Shikimori вернул неожиданный ответ.", "Shikimori devolvió una respuesta inesperada."));
   const seen = new Set();
   const entries = [];
   for (const rate of rates.slice(0, MAX_ENTRIES)) {
@@ -182,14 +183,14 @@ export function mergeImportedLibrary(state, entries, { updateExisting = false } 
 }
 
 async function responseError(response, service) {
-  if (response.status === 404) throw new Error(service + ": пользователь не найден или список скрыт.");
-  if (response.status === 429) throw new Error(service + ": слишком много запросов. Попробуй через минуту.");
-  throw new Error(service + ": ошибка загрузки (HTTP " + response.status + ").");
+  if (response.status === 404) throw new Error(service + tr(": пользователь не найден или список скрыт.", ": no encontramos al usuario o la lista es privada."));
+  if (response.status === 429) throw new Error(service + tr(": слишком много запросов. Попробуй через минуту.", ": demasiadas solicitudes. Inténtalo en un minuto."));
+  throw new Error(service + tr(": ошибка загрузки (HTTP ", ": error de carga (HTTP ") + response.status + ").");
 }
 
 export async function fetchShikimoriLibrary(username, { signal } = {}) {
   const nickname = normalizeUsername(username);
-  if (!nickname) throw new Error("Введи ник Shikimori.");
+  if (!nickname) throw new Error(tr("Введи ник Shikimori.", "Introduce tu nombre de usuario de Shikimori."));
   const response = await fetch(SHIKIMORI_API + "/users/" + encodeURIComponent(nickname) + "/anime_rates?limit=5000", {
     signal,
     headers: { Accept: "application/json" }
@@ -201,7 +202,7 @@ export async function fetchShikimoriLibrary(username, { signal } = {}) {
 
 export async function fetchAniListLibrary(username, { signal } = {}) {
   const name = normalizeUsername(username);
-  if (!name) throw new Error("Введи ник AniList.");
+  if (!name) throw new Error(tr("Введи ник AniList.", "Introduce tu nombre de usuario de AniList."));
   const query = "query($name:String){MediaListCollection(userName:$name,type:ANIME){" +
     "lists{name isCustomList entries{status score progress media{id idMal episodes seasonYear " +
     "title{romaji english native} coverImage{extraLarge}}}}}}";
@@ -216,15 +217,15 @@ export async function fetchAniListLibrary(username, { signal } = {}) {
   const errors = Array.isArray(payload && payload.errors) ? payload.errors : [];
   if (errors.length) {
     const message = errors.map(error => error.message).filter(Boolean).join("; ");
-    throw new Error("AniList: " + (message || "не удалось получить список."));
+    throw new Error("AniList: " + (message || tr("не удалось получить список.", "no se pudo cargar la lista.")));
   }
   const collection = payload && payload.data && payload.data.MediaListCollection;
-  if (!collection) throw new Error("AniList: пользователь не найден или список скрыт.");
+  if (!collection) throw new Error(tr("AniList: пользователь не найден или список скрыт.", "AniList: no encontramos al usuario o la lista es privada."));
   return mapAniListCollection(collection);
 }
 
 export async function fetchLibrary(source, username, options = {}) {
   if (source === "shikimori") return fetchShikimoriLibrary(username, options);
   if (source === "anilist") return fetchAniListLibrary(username, options);
-  throw new Error("Неизвестный источник импорта.");
+  throw new Error(tr("Неизвестный источник импорта.", "Origen de importación desconocido."));
 }

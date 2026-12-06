@@ -1,4 +1,5 @@
 import {saveCalendarPushSubscription,removeCalendarPushSubscription} from "./supabase.js";
+import { tr } from "./i18n.js";
 
 export const CALENDAR_VAPID_PUBLIC_KEY="BBjCp3UVKy507lmL8hUB7lVLhlj_A5cQUEeYIP2Bm2xX0p4qyrwqJwhwlIOGcRrwtkYPVcAQUNwYTjDVatblupA";
 
@@ -23,17 +24,17 @@ export async function getCalendarPushState(){
  }catch(error){return {supported:true,enabled:false,permission:Notification.permission,error}}
 }
 export async function enableCalendarPush(userId){
- if(!userId)throw new Error("Войди в аккаунт, чтобы включить push-уведомления.");
- if(!isCalendarPushSupported())throw new Error("Этот браузер не поддерживает push-уведомления.");
+ if(!userId)throw new Error(tr("Войди в аккаунт, чтобы включить push-уведомления.","Inicia sesión para activar las notificaciones push."));
+ if(!isCalendarPushSupported())throw new Error(tr("Этот браузер не поддерживает push-уведомления.","Este navegador no admite notificaciones push."));
  if(Notification.permission!=="granted"){
   const permission=await Notification.requestPermission();
-  if(permission!=="granted")throw new Error("Разрешение на уведомления не выдано.");
+  if(permission!=="granted")throw new Error(tr("Разрешение на уведомления не выдано.","No se concedió permiso para mostrar notificaciones."));
  }
  const registration=await navigator.serviceWorker.ready;
  let subscription=await registration.pushManager.getSubscription();
  if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decodeBase64Url(CALENDAR_VAPID_PUBLIC_KEY)});
  const json=subscription.toJSON(),keys=json.keys||{};
- if(!json.endpoint||!keys.p256dh||!keys.auth)throw new Error("Браузер вернул неполную push-подписку.");
+ if(!json.endpoint||!keys.p256dh||!keys.auth)throw new Error(tr("Браузер вернул неполную push-подписку.","El navegador devolvió una suscripción a notificaciones incompleta."));
  await saveCalendarPushSubscription(userId,{endpoint:json.endpoint,p256dh:keys.p256dh,auth:keys.auth,expiration_time:json.expirationTime?new Date(json.expirationTime).toISOString():null});
  return subscription;
 }

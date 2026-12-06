@@ -82,7 +82,9 @@ export function buildTasteProfile(library, selectedGenres = []) {
   };
 }
 
-export function rankRecommendations(candidates, profile, excludedIds, limit = 12) {
+export function rankRecommendations(candidates, profile, excludedIds, limit = 12, {
+  translate = russian => russian, genreLabel = genre => genre
+} = {}) {
   const excluded = excludedIds instanceof Set ? excludedIds : new Set(excludedIds || []);
   const ranked = [];
   const seenIds = new Set();
@@ -126,9 +128,11 @@ export function rankRecommendations(candidates, profile, excludedIds, limit = 12
     const score = genreScore - avoidedPenalty + catalogScore + qualityAdjustment + recencyScore + similarityBonus;
 
     const reason = anime.recommendationSourceType === "similar" && anime.recommendationSourceTitle
-      ? "Потому что тебе понравилось «" + anime.recommendationSourceTitle + "»: похожее аниме"
-      : "Подходит по жанрам: " + matches.slice(0, 3).map(item => item.name).join(", ") +
-        (avoidedMatches.length ? " · учтены низкие оценки жанров" : "");
+      ? translate("Потому что тебе понравилось «", "Porque te gustó «") +
+        anime.recommendationSourceTitle + translate("»: похожее аниме", "»: anime parecido")
+      : translate("Подходит по жанрам: ", "Coincide con estos géneros: ") +
+        matches.slice(0, 3).map(item => genreLabel(item.name)).join(", ") +
+        (avoidedMatches.length ? translate(" · учтены низкие оценки жанров", " · se tuvieron en cuenta los géneros con valoraciones bajas") : "");
 
     ranked.push({ anime, score, reason });
   }

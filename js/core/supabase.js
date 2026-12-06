@@ -1,3 +1,4 @@
+import { tr } from "./i18n.js";
 const SUPABASE_URL = "https://oikuyhdgcobuuesbuygl.supabase.co";
 const SUPABASE_KEY = "sb_publishable_Ker59ui359qC1e9dsGsmsg_VW6azZfK";
 let supabaseClient = null;
@@ -69,17 +70,17 @@ export async function signInWithEmail(login, password) {
       // Supabase wraps non-2xx responses in FunctionsHttpError.
       // Convert expected authentication failures into the same message as email sign-in.
       const status = error.context?.status;
-      if (status === 401 || status === 400) throw new Error("Неверный логин или пароль.");
-      if (status === 429) throw new Error("Слишком много попыток. Попробуй позже.");
+      if (status === 401 || status === 400) throw new Error(tr("Неверный логин или пароль.", "Usuario o contraseña incorrectos."));
+      if (status === 429) throw new Error(tr("Слишком много попыток. Попробуй позже.", "Demasiados intentos. Inténtalo más tarde."));
       let serverMessage = "";
       try {
         const payload = await error.context?.clone?.().json();
         serverMessage = payload?.error || payload?.message || "";
       } catch (_) {}
-      throw new Error(serverMessage || "Не удалось выполнить вход. Попробуй ещё раз.");
+      throw new Error(serverMessage || tr("Не удалось выполнить вход. Попробуй ещё раз.", "No se pudo iniciar sesión. Inténtalo de nuevo."));
     }
     if (result?.error) throw new Error(result.error);
-    if (!result?.access_token || !result?.refresh_token) throw new Error("Не удалось получить сессию.");
+    if (!result?.access_token || !result?.refresh_token) throw new Error(tr("Не удалось получить сессию.", "No se pudo obtener la sesión."));
     const sessionResult = await client.auth.setSession({ access_token: result.access_token, refresh_token: result.refresh_token });
     if (sessionResult.error) throw sessionResult.error;
     data = sessionResult.data;
@@ -193,7 +194,7 @@ export async function restoreCloudState(localState, userId) {
   if (libraryResult.error) throw libraryResult.error;
   if (profileResult.error) throw profileResult.error;
   const savedProfile = profileResult.data;
-  if (!savedProfile) throw new Error("Не удалось восстановить настройки профиля.");
+  if (!savedProfile) throw new Error(tr("Не удалось восстановить настройки профиля.", "No se pudo recuperar la configuración del perfil."));
 
   const progressRows = progressResult;
   const merged = mergeCloudState(localState, libraryResult.data || [], savedProfile.username || "");
@@ -482,7 +483,7 @@ export async function loadCalendarFollows(userId = activeUserId) {
 
 export async function saveCalendarFollow(userId, shikimoriId, enabled) {
   const id = Number(shikimoriId);
-  if (!userId || !Number.isSafeInteger(id) || id <= 0) throw new Error("Некорректный тайтл.");
+  if (!userId || !Number.isSafeInteger(id) || id <= 0) throw new Error(tr("Некорректный тайтл.", "El título no es válido."));
   const client = await getSupabaseClient();
   if (enabled) {
     const { error } = await client.from("calendar_follows").upsert({
@@ -499,7 +500,7 @@ export async function saveCalendarFollow(userId, shikimoriId, enabled) {
 
 export async function saveCalendarPushSubscription(userId, subscription) {
   if (!userId || !subscription?.endpoint || !subscription?.p256dh || !subscription?.auth) {
-    throw new Error("Некорректная push-подписка.");
+    throw new Error(tr("Некорректная push-подписка.", "La suscripción a notificaciones no es válida."));
   }
   const client = await getSupabaseClient();
   const { error } = await client.from("push_subscriptions").upsert({
@@ -524,9 +525,9 @@ export async function removeCalendarPushSubscription(userId, endpoint) {
 }
 
 export async function saveProfileDetails({ bio }, userId = activeUserId) {
-  if (!userId) throw new Error("Сначала войди в аккаунт.");
+  if (!userId) throw new Error(tr("Сначала войди в аккаунт.", "Inicia sesión primero."));
   const cleanBio = String(bio || "").trim();
-  if (cleanBio.length > 280) throw new Error("Описание не должно превышать 280 символов.");
+  if (cleanBio.length > 280) throw new Error(tr("Описание не должно превышать 280 символов.", "La descripción no puede superar los 280 caracteres."));
   const client = await getSupabaseClient();
   const { error } = await client.from("profiles")
     .update({ bio: cleanBio })
@@ -536,8 +537,8 @@ export async function saveProfileDetails({ bio }, userId = activeUserId) {
 }
 
 export async function saveProfilePrivacy({ profile_visibility, show_stats, show_favorites }, userId = activeUserId) {
-  if (!userId) throw new Error("Сначала войди в аккаунт.");
-  if (!["public","friends","private"].includes(profile_visibility)) throw new Error("Некорректная настройка видимости.");
+  if (!userId) throw new Error(tr("Сначала войди в аккаунт.", "Inicia sesión primero."));
+  if (!["public","friends","private"].includes(profile_visibility)) throw new Error(tr("Некорректная настройка видимости.", "La opción de visibilidad no es válida."));
   const client = await getSupabaseClient();
   const { error } = await client.from("profiles")
     .update({ profile_visibility, show_stats: !!show_stats, show_favorites: !!show_favorites })
@@ -545,12 +546,12 @@ export async function saveProfilePrivacy({ profile_visibility, show_stats, show_
   if (error) throw error;
   const { data, error: readError } = await client.rpc("get_public_profile", { target_user: userId });
   if (readError) throw readError;
-  if (!data) throw new Error("Не удалось проверить сохранённые настройки приватности.");
+  if (!data) throw new Error(tr("Не удалось проверить сохранённые настройки приватности.", "No se pudo comprobar la configuración de privacidad guardada."));
   return { profile_visibility: data.profile_visibility, show_stats: data.show_stats, show_favorites: data.show_favorites };
 }
 
 export async function fetchPublicProfile(userId) {
-  if (!userId) throw new Error("Не указан профиль.");
+  if (!userId) throw new Error(tr("Не указан профиль.", "No se indicó ningún perfil."));
   const client = await getSupabaseClient();
   const { data, error } = await client.rpc("get_public_profile", { target_user: userId });
   if (error) throw error;
@@ -559,9 +560,9 @@ export async function fetchPublicProfile(userId) {
 
 export async function uploadProfileBanner(file, userId) {
   const client = await getSupabaseClient();
-  if (!userId) throw new Error("Сначала войди в аккаунт.");
-  if (!file || !["image/jpeg","image/png","image/webp"].includes(file.type)) throw new Error("Выбери JPG, PNG или WebP.");
-  if (file.size > 1024 * 1024) throw new Error("Размер обложки не должен превышать 1 МБ.");
+  if (!userId) throw new Error(tr("Сначала войди в аккаунт.", "Inicia sesión primero."));
+  if (!file || !["image/jpeg","image/png","image/webp"].includes(file.type)) throw new Error(tr("Выбери JPG, PNG или WebP.", "Elige una imagen JPG, PNG o WebP."));
+  if (file.size > 1024 * 1024) throw new Error(tr("Размер обложки не должен превышать 1 МБ.", "La portada no puede superar 1 MB."));
   const extension = ({ "image/jpeg":"jpg", "image/png":"png", "image/webp":"webp" })[file.type];
   const path = userId + "/banner." + extension;
   const { error: uploadError } = await client.storage.from("avatars").upload(path,file,{upsert:true,contentType:file.type,cacheControl:"3600"});
@@ -572,15 +573,15 @@ export async function uploadProfileBanner(file, userId) {
   if (profileError) throw profileError;
   const { data: saved, error: verifyError } = await client.rpc("get_public_profile", { target_user: userId });
   if (verifyError) throw verifyError;
-  if (!saved || saved.banner_url !== bannerUrl) throw new Error("Обложка загружена, но профиль не обновился.");
+  if (!saved || saved.banner_url !== bannerUrl) throw new Error(tr("Обложка загружена, но профиль не обновился.", "La portada se subió, pero no se pudo actualizar el perfil."));
   return bannerUrl;
 }
 
 export async function uploadProfileAvatar(file, userId) {
   const client = await getSupabaseClient();
-  if (!userId) throw new Error("Сначала войди в аккаунт.");
-  if (!file || !["image/jpeg","image/png","image/webp"].includes(file.type)) throw new Error("Выбери JPG, PNG или WebP.");
-  if (file.size > 1024 * 1024) throw new Error("Размер изображения не должен превышать 1 МБ.");
+  if (!userId) throw new Error(tr("Сначала войди в аккаунт.", "Inicia sesión primero."));
+  if (!file || !["image/jpeg","image/png","image/webp"].includes(file.type)) throw new Error(tr("Выбери JPG, PNG или WebP.", "Elige una imagen JPG, PNG o WebP."));
+  if (file.size > 1024 * 1024) throw new Error(tr("Размер изображения не должен превышать 1 МБ.", "La imagen no puede superar 1 MB."));
   const extension = ({ "image/jpeg":"jpg", "image/png":"png", "image/webp":"webp" })[file.type];
   const path = userId + "/avatar." + extension;
   const { error: uploadError } = await client.storage.from("avatars").upload(path,file,{upsert:true,contentType:file.type,cacheControl:"3600"});
