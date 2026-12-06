@@ -123,9 +123,9 @@ export function animeAV1Sources(embeds) {
     seen.add(id);
     sources.push({ id, name: item.name.slice(0, 32), type: item.type, kind, url: url.href });
   }
-  const rank = source => (source.type === "DUB" ? 0 : 10)
-    + ({ mp4: 0, hls: 1, iframe: 3 })[source.kind]
-    + (new URL(source.url).hostname === "www.yourupload.com" ? -0.5 : 0);
+  const rank = source => (source.type === "DUB" ? 0 : 10) +
+    ({ mp4: 0, hls: 1, iframe: 3 })[source.kind] +
+    (new URL(source.url).hostname === "www.mp4upload.com" ? -0.5 : 0);
   return sources.sort((a, b) => rank(a) - rank(b));
 }
 
