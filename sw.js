@@ -1,4 +1,4 @@
-var V="aw-v240",SHELL=[
+var V="aw-v241",SHELL=[
  "./","index.html","stats.html","catalog.html","favorites.html","lists.html","together.html",
  "profile.html","random.html","anime.html","watch.html","collections.html","calendar.html",
  "css/style.css","css/brand-refresh.css","css/favorite-position-fix.css","css/home-banner-background.css",
