@@ -1,3 +1,4 @@
+import { createRoulette } from "./roulette.js";
 import { readPlus as read, writePlus as write } from "./storage.js";
 import { titleUrl, watchUrl } from "../core/router.js";
 import { pairs } from "./pairs.js";
@@ -15,8 +16,8 @@ export function extend(ctx){
   document.querySelector("dialog.ax[open]")?.close();
   const box=document.createElement("dialog");
   box.className="ax";box.setAttribute("aria-label",title);
-  box.innerHTML=`<header><h2>${escape(title)}</h2><button type="button" aria-label="Закрыть">×</button></header>${content}`;
-  document.body.append(box);box.querySelector("header button").onclick=()=>box.close();
+  box.innerHTML=`<div class="ax-heading"><h2>${escape(title)}</h2><button type="button" aria-label="Закрыть">×</button></div>${content}`;
+  document.body.append(box);box.querySelector(".ax-heading button").onclick=()=>box.close();
   box.onclose=()=>box.remove();box.showModal();
   return box;
  }
@@ -59,14 +60,7 @@ export function extend(ctx){
    save();box.close();toast("Список обновлён");redraw();
   });
  }
- function roulette(){
-  const ids=Object.keys(state().watchlist).filter(i=>state().watchlist[i]==="planned"&&!hidden(i)&&media()[i]);
-  if(!ids.length)return toast("Добавь аниме в «Запланировано»");
-  const i=ids[Math.floor(Math.random()*ids.length)];
-  const box=modal("Рулетка",`<div class="ax-wheel">✦</div><div class="ax-pick" hidden>${card(media()[i])}${button("Ещё раз","roll")}</div>`);
-  setTimeout(()=>{box.querySelector(".ax-wheel").hidden=true;box.querySelector(".ax-pick").hidden=false},matchMedia("(prefers-reduced-motion: reduce)").matches?0:900);
-  actions(box,roulette);
- }
+ const roulette=createRoulette({...ctx,hidden,button,modal});
  async function swipe(duo){
   const skip=duo?.seen||new Set(read("passes",[])),s=state();
   const box=modal(duo?"Свайпы вдвоём":"Что посмотреть",'<p class="ax-deck">Загружаем…</p>');

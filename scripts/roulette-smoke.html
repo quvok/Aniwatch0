@@ -1,0 +1,67 @@
+<!doctype html><html lang="ru"><head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self'; img-src data: 'self'; script-src 'self' 'unsafe-inline'">
+<link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="/css/brand-refresh.css">
+<link rel="stylesheet" href="/css/plus.css">
+</head><body><main id="app"></main>
+<script type="module">
+const fail = e => fetch("/fail?"+encodeURIComponent("roulette "+innerWidth+" "+(e.stack || e)));
+window.addEventListener("unhandledrejection",e=>fail(e.reason));
+if (window===top) {
+  const waiting = new Set([360,1920]);
+  addEventListener("message",e=>{
+    if(e.origin===location.origin && waiting.delete(e.data) && !waiting.size)location.replace("/?page=home");
+  });
+  for (const width of waiting) {
+    const frame=document.createElement("iframe");
+    frame.style.cssText="border:0;max-width:none;width:"+width+"px;height:850px;position:absolute;top:0;left:0";
+    frame.src="/";
+    document.body.append(frame);
+  }
+} else try {
+  const {extend}=await import("/js/plus/library.js");
+  const {renderAnimeCard}=await import("/js/components/anime-card.js");
+  const rows=Array.from({length:10},(_,i)=>({id:1000000001+i,shikiId:1+i,n:"Тайтл "+i,s:"Завершён",g:[],y:2026}));
+  const state={watchlist:{[rows[0].id]:"planned",[rows[1].id]:"planned",[rows[2].id]:"completed"},fav:[]};
+  const media=Object.fromEntries(rows.slice(0,2).map(d=>[d.id,d]));
+  const app=document.querySelector("#app");
+  const original=matchMedia.bind(window);
+  window.matchMedia=q=>q.includes("reduced-motion")?{matches:true}:original(q);
+  const extra=extend({app,state:()=>state,media:()=>media,user:()=>null,catalog:()=>rows.slice(0,2),
+    card:d=>renderAnimeCard(d,{state,background:()=>"none"}),escape:String,title:d=>d.n,lists:[],
+    convert:d=>d,load:async()=>[...rows,rows[0]],toast:fail});
+  extra.list();
+  function inspect(title) {
+    const box=document.querySelector("dialog[open]");
+    const heading=box.querySelector(".ax-heading h2");
+    const line=parseFloat(getComputedStyle(heading).lineHeight);
+    if(heading.textContent!==title || heading.offsetHeight>line+2 || box.scrollWidth>box.clientWidth+1)
+      throw Error(title+" "+heading.offsetWidth+"x"+heading.offsetHeight+" "+box.scrollWidth+"/"+box.clientWidth);
+    return box;
+  }
+  app.querySelector("[data-ax=bulk]").click();
+  inspect("Мои списки").close();
+  extra.feed.layout();
+  inspect("Главная страница").close();
+  app.querySelector("[data-ax=roll]").click();
+  const box=inspect("Рулетка");
+  const again=box.querySelector("[data-ax=roll]");
+  async function pick(){
+    for(let i=0;i<60 && again.disabled;i++)await new Promise(r=>setTimeout(r,15));
+    inspect("Рулетка");
+    return Number(box.querySelector(".ax-pick .card").dataset.animeId);
+  }
+  const seen=new Set();
+  for(let i=0;i<9;i++){
+    if(i)again.click();
+    const id=await pick();
+    if(seen.has(id)||id===rows[2].id)throw Error("repeated or watched "+id);
+    seen.add(id);
+  }
+  box.querySelector("[data-ax=planned]").click();
+  const first=await pick();again.click();const second=await pick();
+  if(first===second || !state.watchlist[first] || !state.watchlist[second])throw Error("planned");
+  parent.postMessage(innerWidth,location.origin);
+} catch(error){fail(error)}
+</script></body></html>

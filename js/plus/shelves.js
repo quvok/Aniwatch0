@@ -22,8 +22,8 @@ export function studioFeed(ctx){
  }
  function layout(){
   const ids=order(),off=new Set(read("off",[]));
-  const box=modal("Главная страница",'<div></div>'+button("Сохранить","save"));
-  function render(){box.querySelector("div").innerHTML=ids.map((k,i)=>`<div class="ax-row"><label><input type="checkbox" data-key="${k}" ${off.has(k)?"":"checked"}> ${labels[k]}</label>${button("↑","up",i)}${button("↓","down",i)}</div>`).join("")}
+  const box=modal("Главная страница",'<div class="ax-layout-list"></div>'+button("Сохранить","save"));
+  function render(){box.querySelector(".ax-layout-list").innerHTML=ids.map((k,i)=>`<div class="ax-row"><label><input type="checkbox" data-key="${k}" ${off.has(k)?"":"checked"}> ${labels[k]}</label>${button("↑","up",i)}${button("↓","down",i)}</div>`).join("")}
   render();
   box.onchange=e=>{const k=e.target.dataset.key;if(k)e.target.checked?off.delete(k):off.add(k)};
   actions(box,(a,v)=>{
