@@ -20,11 +20,12 @@ if (process.env.GITHUB_ACTIONS === "true" || process.env.CHROME_BIN) {
       return;
     }
     const test=path==="/"||path.startsWith("/?page=");
-    if(test || /^\/js\/[a-zA-Z0-9_/-]+\.js$/.test(path)){
+    const css=/^\/css\/[a-zA-Z0-9_-]+\.css$/.test(path);
+    if(test || css || /^\/js\/[a-zA-Z0-9_/-]+\.js$/.test(path)){
       try {
-        const file=new URL(test?"./home-smoke.html":".."+path,import.meta.url);
+        const file=new URL(path==="/"?"./roulette-smoke.html":test?"./home-smoke.html":".."+path,import.meta.url);
         const content=await readFile(file);
-        res.setHeader("Content-Type",test?"text/html; charset=utf-8":"text/javascript");
+        res.setHeader("Content-Type",test?"text/html; charset=utf-8":css?"text/css":"text/javascript");
         res.end(content);return;
       } catch {}
     }
@@ -43,7 +44,7 @@ if (process.env.GITHUB_ACTIONS === "true" || process.env.CHROME_BIN) {
   try{
     const message=await result;
     assert.equal(message,"/pass",message+" "+log);
-    console.log("Chrome passed: home startup with a stalled primary feed, profile, lists, title, catalog and timer.");
+    console.log("Chrome passed: roulette and dialogs at 360 and 1920px, home startup with a stalled primary feed, profile, lists, title, catalog and timer.");
   }finally{
     clearTimeout(timeout);
     browser.kill();

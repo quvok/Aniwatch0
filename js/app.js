@@ -93,7 +93,7 @@ var un=s=>String(s||"").replace(/&quot;/g,'"').replace(/&gt;/g,">").replace(/&lt
 var gr=d=>"linear-gradient(160deg,"+d.c[0]+","+d.c[1]+")";
 const shikiImageUrl = posterUrl;
 const posters = createPosters({
- root:app, graph:fetchAnimePostersByIds, rest:fetchAnimeByIds, optimize:optimizedPoster, model:id=>M[id]
+ root:document, graph:fetchAnimePostersByIds, rest:fetchAnimeByIds, optimize:optimizedPoster, model:id=>M[id]
 });
 var bg=d=>{var image=shikiImageUrl(d.img);return(image?"url('"+image+"') center/cover no-repeat,":"")+gr(d)};
 function bn(d,includePoster=false){
@@ -1740,7 +1740,7 @@ listen(document,"input",e=>{if(e.target.id!=="cs")return;xCF.q=e.target.value;F.
 const extra=isSpanish()?null:extend({
  app, state:()=>S, user:()=>AUTH_USER, media:()=>M, save:sv, toast, escape:esc, card, row,
  title:d=>d?un(displayTitle(d)):"", convert:shikiToItem, detail:fetchAnimeById, load:fetchCatalogPage,
- lists:LISTS, redraw:draw, player:()=>STREAM_PLAYER
+ lists:LISTS, catalog:()=>D, redraw:draw, player:()=>STREAM_PLAYER
 });
 boot().catch(error=>{
  console.error("[AniWatch] Startup failed",error);
