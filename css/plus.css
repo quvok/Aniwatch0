@@ -1,0 +1,52 @@
+.aw-picks[hidden],.aw-pick-info button[hidden],.awt-panel input[hidden]{display:none!important}
+.aw-picks{min-width:0;max-width:100%}
+.aw-pick-tabs,.aw-pick-info{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.aw-pick-tabs button,.aw-pick-info button{font:inherit;font-weight:600;line-height:1.35;color:var(--tx);background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:10px 14px;cursor:pointer;font-size:14px}
+.aw-pick-tabs button span{font-variant-numeric:tabular-nums;opacity:.76;padding-left:4px}
+.aw-pick-tabs button[aria-pressed=true]{color:#eee6ff;background:#352d47;border-color:#967ebb}
+.aw-pick-tabs button:hover,.aw-pick-info button:hover{border-color:var(--ac)}
+.aw-pick-info{justify-content:space-between;margin:9px 0 14px}
+.aw-pick-info p{margin:0;color:var(--mt);font-size:14px}
+.aw-pick-info button{background:none;color:#cfbef1;border:0;padding:6px 0}
+.aw-bingo{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:clamp(16px,3vw,40px);align-items:center;min-width:0}
+.aw-bingo-intro{display:grid;gap:12px;min-width:0}
+.aw-bingo-intro h2,.aw-bingo-intro p{margin:0}
+.aw-bingo-intro p,.aw-bingo-intro small{line-height:1.55;color:var(--mt)}
+.aw-bingo progress{width:100%;height:8px;accent-color:#b6a1e2}
+.aw-bingo ol{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;min-width:0}
+.aw-bingo li{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:62px;border-radius:10px;background:var(--sf2);border:1px solid var(--ln);font-size:12px;line-height:1.18;gap:5px;overflow-wrap:anywhere;hyphens:auto;padding:5px 2px;color:#c2c3ca}
+.aw-bingo li.earned{color:#f5efff;background:#43365a;border-color:#9882c2}
+.aw-bingo li span:first-child{font-size:15px;line-height:1;color:#ab9dc3}
+.aw-bingo li.earned span:first-child{font-weight:bold;color:#dfc7ff}
+.aw-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:900px){.aw-bingo{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:580px){
+ .aw-pick-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding:3px}
+ .aw-pick-tabs button{white-space:nowrap;min-height:44px}
+ .aw-bingo ol{gap:3px}
+ .aw-bingo li{font-size:clamp(10px,2.7vw,12px);border-radius:7px;min-height:68px}
+}
+
+.awt-panel,.awt-result:not(:empty){display:grid;gap:12px;min-width:0}
+.awt-panel h2,.awt-panel h3,.awt-panel h4,.awt-panel p{margin:0}
+.awt-panel p{font-size:.92rem;line-height:1.55;opacity:.82}
+.awt-panel input[hidden],.awt-result:empty{display:none}
+.awt-actions,.awt-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.awt-row{justify-content:space-between;border-bottom:1px solid currentColor;border-color:color-mix(in srgb,currentColor 14%,transparent);padding-bottom:8px}
+.awt-row a{flex:1 1 11rem;min-width:0;overflow-wrap:anywhere;color:inherit;text-decoration:underline;text-underline-offset:3px}
+.awt-row span{font-size:.9rem;font-weight:600;white-space:nowrap}
+.awt-result h3{margin-top:8px;font-size:1.25rem}
+.awt-result h4{margin-top:6px}
+.awt-result .btn{justify-self:start}
+@media(max-width:520px){.awt-actions .btn{width:100%}}
+
+.awp-solo,.awp-rewatch{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0}
+.awp-solo details{flex:1 1 200px;min-width:0;padding:12px 16px;border:1px solid #9685c744;border-radius:16px;background:#9784cb0d}
+.awp-solo summary{cursor:pointer;font-size:14px;font-weight:650}
+.awp-solo p,.awp-rewatch small,.awp-solo output{font-size:13px;line-height:1.55;opacity:.8}
+.awp-solo form{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:10px 0}
+.awp-solo label{flex:1 1 180px;min-width:0;font-size:13px}
+.awp-solo input{display:block;width:100%;margin-top:5px;border:1px solid #9985d688;background:transparent;color:inherit;border-radius:10px;padding:10px;font-size:16px;box-sizing:border-box}
+.awp-repeat .episode-watch-toggle,.awp-repeat [data-a="episode-last-watched"],.watch-toolbar a[hidden]{display:none!important}
+.kodik-voice .awp-count{display:block;font-size:11px;opacity:.8;line-height:1.3}
+.kodik-voice:has(.awp-count){flex-direction:column;gap:2px;min-height:52px;height:auto}

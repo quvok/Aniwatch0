@@ -38,20 +38,29 @@ export function bingo(events,season=seasonKey()){
  for(const step of [4,6])if([0,1,2,3,4].every(j=>board[(step===4?4:0)+j*step][1]))lines++;
  return {board,lines};
 }
-export function shelves(items,state,hidden,now=Date.now()){
- const result={back:[],almost:[],away:[],short:[]};
- for(const d of items){
-  const id=d.id,h=state.hist[id],status=state.watchlist[id],seen=new Set(state.watchedEpisodes[id]||[]);
-  if(hidden[id]||["dropped","completed"].includes(status))continue;
-  const started=seen.size||h?.ep||status==="watching",done=d.s==="Завершён";
-  if(!started&&done&&d.e>0&&d.e<=13)result.short.push(d);
-  if(!started)continue;
-  const left=d.e-seen.size;
-  if(done&&left<=0)continue;
-  if(h?.at&&now-h.at>=14*86400000)result.back.push(d);
-  if(done&&left>0&&left<=3)result.almost.push({...d,badge:"Осталось "+left});
-  const ahead=Number(d.ae)-Math.max(0,...seen,Number(h?.ep)||0);
-  if(ahead>0&&(h?.ep||seen.size))result.away.push({...d,badge:"+"+ahead+" сер."});
+export function shelves(items, state, hidden = {}, now = Date.now(), baseline = {}) {
+ const result = {back:[], almost:[], away:[], short:[]};
+ for (const d of items) {
+  const id = d.id, h = state.hist?.[id], status = state.watchlist?.[id];
+  if (hidden[id] || ["dropped","completed"].includes(status)) continue;
+  const total = Number(d.e) || 0, finished = d.s === "Завершён";
+  const marked = state.watchedEpisodes?.[id];
+  const seen = new Set((Array.isArray(marked) ? marked : []).map(Number)
+    .filter(n => Number.isSafeInteger(n) && n > 0 && (!total || n <= total)));
+  const last = Math.max(Number(h?.ep) || 0, ...seen);
+  if (!last && status !== "watching") {
+   if (finished && total > 0 && total <= 13 && !state.rate?.[id]) result.short.push(d);
+   continue;
+  }
+  const left = total - seen.size;
+  if (finished && total && left <= 0) continue;
+  if (last && h?.at > 0 && now - h.at >= 14 * 86400000) result.back.push(d);
+  if (finished && left > 0 && left <= 3 && seen.size) result.almost.push({...d,badge:"Осталось " + left});
+  const old = baseline[id];
+  const available = finished && total ? total : Number(d.ae);
+  if (last && Number.isInteger(old) && old >= 0 && available > Math.max(old, last)) {
+   result.away.push({...d,badge:"+" + (available - Math.max(old, last)) + " сер."});
+  }
  }
  return result;
 }
