@@ -1227,13 +1227,38 @@ async function boot(){
 }
 
 async function loadHomeCollections(){
- var source=activePage()==="home"?await loadCuratedHomeCollections():null;
- if(!source)source=await loadShikimoriHomeCollections();
+ const keys=["popular","ongoing","recent"];
+ const valid=data=>keys.some(key=>Array.isArray(data?.[key])&&data[key].some(item=>Number(item?.id)>0));
+ const requireData=data=>{if(!valid(data))throw new Error("Empty home feed");return data};
+ const curated=activePage()==="home";
+ let fallback=null,source=null;
+ for(const key of curated?["aw-home-anilibria-shiki-v4","aw-shiki-home"]:["aw-shiki-home"]){
+  try{
+   const cached=JSON.parse(localStorage.getItem(key));
+   if(!valid(cached?.source))continue;
+   fallback??=cached.source;
+   if(Date.now()-cached.at<900000){source=cached.source;break}
+  }catch{}
+ }
+ if(!source){
+  // Title matching may take dozens of sequential calls. Never block first paint on it.
+  const primary=curated?loadCuratedHomeCollections().then(requireData):null;
+  const secondary=async()=>{if(primary)await Promise.race([primary.catch(()=>null),new Promise(r=>setTimeout(r,800))]);return requireData(await loadShikimoriHomeCollections())};
+  const first=Promise.any([primary,secondary()].filter(Boolean)).catch(()=>null);
+  source=await Promise.race([first,new Promise(r=>setTimeout(()=>r(null),fallback?300:8500))])||fallback;
+  if(!source&&curated){
+   first.then(late=>{if(late&&!D.length&&activePage()==="home"){installHome(late);draw()}});
+  }
+ }
+ installHome(source);
+}
+function installHome(source){
  var seen=new Set();
  homeCollections={};
  for(var key of ["popular","ongoing","recent"]){
   var shelf=homeCollections[key]=[];
-  for(var anime of (source?.[key]||[])){
+  for(var anime of (Array.isArray(source?.[key])?source[key]:[])){
+   if(!(Number(anime?.id)>0))continue;
    var id=Number(anime.id);
    if(!id||seen.has(id))continue;
    seen.add(id);
@@ -1683,5 +1708,8 @@ listen(document,"input",e=>{if(e.target.id!=="cs")return;xCF.q=e.target.value;F.
  listen(document,"change",e=>{var map={"cf-g":"g","cf-y":"y","cf-season":"season","cf-st":"st","cf-f":"f","cf-r":"minScore","cf-o":"o"};if(map[e.target.id]){xCF[map[e.target.id]]=e.target.value;xcq(true)}});
  listen(document,"click",e=>{if(e.target.closest("[data-xr]")){xcq(false);return}if(e.target.closest("[data-cf-reset]")){xCF.g="";xCF.y="";xCF.season="";xCF.st="";xCF.f="";xCF.o="POPULARITY_DESC";xCF.minScore="";xCF.q="";F.q="";F.g="";["cs","cf-g","cf-y","cf-season","cf-st","cf-f","cf-r","cf-o"].forEach(id=>{var el=$("#"+id);if(el)el.value=id==="cf-o"?"POPULARITY_DESC":""});var hq=$("#q");if(hq)hq.value="";xcq(true)}});
  addEventListener("pagehide",()=>{stashItems();disconnectRoom();if(socialChannelCleanup){socialChannelCleanup();socialChannelCleanup=null}});
-boot();
+boot().catch(error=>{
+ console.error("[AniWatch] Startup failed",error);
+ if(!app.querySelector(".home-layout,.watch-layout,.title-page"))app.innerHTML='<section class="offline-state"><h1>'+tr("Не удалось открыть страницу","No se pudo abrir la página")+'</h1><a class="btn" href="catalog.html">'+tr("Каталог","Catálogo")+'</a> <button type="button" class="btn ghost" data-a="reload">'+tr("Повторить","Reintentar")+'</button></section>';
+});
 })();
