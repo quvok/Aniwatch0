@@ -4,9 +4,9 @@ import {tr} from "../core/i18n.js";
 export function renderHomePage({app,featured,continueCards,popularCards=[],ongoingCards=[],recentCards=[],row}){
  const emptyProgress=tr("Начни смотреть аниме — здесь появится твой прогресс.","Empieza a ver un anime y aparecerá aquí tu progreso.");
  const continueShelf=row(tr("Продолжить просмотр","Seguir viendo"),continueCards.length?continueCards:[`<p class="m">${emptyProgress}</p>`],tr("Вернись к серии, на которой остановился","Retoma el episodio donde lo dejaste"),"continue-shelf");
- const popularShelf=popularCards.length?row(tr("Популярное","Populares"),popularCards,tr("Популярные тайтлы","Los títulos más populares")):"";
- const ongoingShelf=ongoingCards.length?row(tr("Сейчас выходит","En emisión"),ongoingCards,tr("Аниме с продолжающимся выходом серий","Animes con nuevos episodios en emisión")):"";
- const recentShelf=recentCards.length?row(tr("Свежие релизы","Estrenos recientes"),recentCards,tr("Недавно вышедшие тайтлы","Títulos estrenados hace poco")):"";
+ const popularShelf=popularCards.length?row(tr("Популярное","Populares"),popularCards,tr("Популярные тайтлы","Los títulos más populares"),"ax-popular"):"";
+ const ongoingShelf=ongoingCards.length?row(tr("Сейчас выходит","En emisión"),ongoingCards,tr("Аниме с продолжающимся выходом серий","Animes con nuevos episodios en emisión"),"ax-ongoing"):"";
+ const recentShelf=recentCards.length?row(tr("Свежие релизы","Estrenos recientes"),recentCards,tr("Недавно вышедшие тайтлы","Títulos estrenados hace poco"),"ax-recent"):"";
  const recommendationShelf=`<section class="shelf recommendation-shelf" id="recommendation-shelf">
   <div class="shelf-head"><div><h2>${tr("Может понравиться","Quizá te guste")}</h2><p class="shelf-sub">${tr("На основе оценок и истории просмотра","Según tus valoraciones e historial")}</p></div></div>
   <div class="recommendation-list row" id="recommendation-cards"><p class="m">${tr("Загружаем подборку…","Cargando recomendaciones…")}</p></div>

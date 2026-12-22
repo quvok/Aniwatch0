@@ -19,7 +19,7 @@ if (process.env.GITHUB_ACTIONS === "true" || process.env.CHROME_BIN) {
       res.end('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="140"><rect width="100" height="140" fill="blue"/></svg>');
       return;
     }
-    const test=path==="/";
+    const test=path==="/"||path.startsWith("/?page=");
     if(test || /^\/js\/[a-zA-Z0-9_/-]+\.js$/.test(path)){
       try {
         const file=new URL(test?"./home-smoke.html":".."+path,import.meta.url);
@@ -39,11 +39,11 @@ if (process.env.GITHUB_ACTIONS === "true" || process.env.CHROME_BIN) {
   browser.stderr.on("data",chunk=>{log=(log+chunk).slice(-1800)});
   browser.on("error",err=>finish(err.message));
   const exit=new Promise(resolve=>browser.on("close",()=>{finish("Chrome exited early");resolve()}));
-  const timeout=setTimeout(()=>finish("Home smoke test timed out"),16000);
+  const timeout=setTimeout(()=>finish("Home smoke test timed out"),24000);
   try{
     const message=await result;
     assert.equal(message,"/pass",message+" "+log);
-    console.log("Chrome passed: home startup with a stalled primary feed.");
+    console.log("Chrome passed: home startup with a stalled primary feed, profile, lists, title, catalog and timer.");
   }finally{
     clearTimeout(timeout);
     browser.kill();

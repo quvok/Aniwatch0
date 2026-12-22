@@ -5,7 +5,7 @@
   "type": "module",
   "description": "AniWatch static anime catalog and tracker",
   "scripts": {
-    "check": "node scripts/check-pages.mjs && node scripts/check-recommendations.mjs && node scripts/check-library-import.mjs && node scripts/check-plus.mjs && node scripts/check-posters.mjs && node scripts/check-home.mjs",
+    "check": "node scripts/check-pages.mjs && node scripts/check-recommendations.mjs && node scripts/check-library-import.mjs && node scripts/check-plus.mjs && node scripts/check-posters.mjs && node scripts/check-home.mjs && node scripts/check-pairs.mjs",
     "build": "node scripts/build-site.mjs",
     "serve": "node scripts/serve.mjs",
     "test:e2e": "playwright test"

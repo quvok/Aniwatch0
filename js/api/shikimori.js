@@ -188,3 +188,11 @@ export async function fetchAnimeSimilar(id,{signal}={}){
  if(!Array.isArray(result))throw new Error("Некорректный ответ similar");
  return result;
 }
+
+export async function studioGroups(ids,discover=false){
+ const keys=ids.map(Number).filter(x=>Number.isSafeInteger(x)&&x>0).join(",");
+ if(!keys)return [];
+ const args=discover?'studio: "'+keys+'", order: popularity, censored: true':'ids: "'+keys+'"';
+ const result=await fetchGraphQL('query { animes(limit: 30, '+args+') { '+ANIME_FIELDS+' studios { id name } } }');
+ return result.animes||[];
+}

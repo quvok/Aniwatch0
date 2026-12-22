@@ -50,3 +50,32 @@
 .awp-repeat .episode-watch-toggle,.awp-repeat [data-a="episode-last-watched"],.watch-toolbar a[hidden]{display:none!important}
 .kodik-voice .awp-count{display:block;font-size:11px;opacity:.8;line-height:1.3}
 .kodik-voice:has(.awp-count){flex-direction:column;gap:2px;min-height:52px;height:auto}
+
+.ax{--ax-edge:color-mix(in srgb,currentColor 15%,transparent);line-height:1.55;overflow-wrap:anywhere}
+dialog.ax{background:#181825;color:#f7f6ff;border:1px solid #49465e;border-radius:22px;padding:20px;width:min(94vw,540px);max-height:87dvh;box-sizing:border-box;margin:auto;overscroll-behavior:contain}
+dialog.ax::backdrop{background:#060611bf;backdrop-filter:blur(5px)}
+.ax header,.ax-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0}
+.ax header{justify-content:space-between;margin-top:0}
+.ax h2,.ax h3{margin:8px 0;line-height:1.25}
+.ax article,.ax-awards{padding:14px;border:1px solid var(--ax-edge);border-radius:16px;margin:12px 0}
+.ax a:not(.card){color:#baabff;font-weight:650}
+.ax small{opacity:.79}
+.ax button:not(.poster-fav),.ax select,.ax input:not([type=checkbox]){background:color-mix(in srgb,currentColor 7%,transparent);color:inherit;border:1px solid var(--ax-edge);border-radius:12px;min-height:40px;padding:8px 13px;font:inherit;font-size:14px;cursor:pointer;max-width:100%}
+.ax option{background:#1f1f29;color:white}
+.ax button[data-ax]:hover,.ax button:is([data-ax=pick],[data-ax=save],[data-ax=swipe]){background:#7152d6;color:white}
+.ax input[type=number]{width:92px}
+.ax label{flex:1}
+.ax-scroll{max-height:38vh;overflow:auto}
+.ax-scroll label{display:block;padding:7px}
+.ax-pick .card,.ax-deck .card{display:block;width:min(195px,55vw);margin:10px auto}
+.ax-deck{touch-action:pan-y;text-align:center;user-select:none;-webkit-touch-callout:none}
+.ax-deck .ax-row{justify-content:center}
+.ax-wheel{margin:24px auto;text-align:center;line-height:150px;font-size:44px;width:150px;border-radius:50%;background:repeating-conic-gradient(#7650db 0 45deg,#c46797 45deg 90deg);animation:ax-spin .9s ease-out}
+.ax-heat{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;gap:3px;max-width:510px}
+.ax-heat span{background:#8c6df6;aspect-ratio:1;border-radius:3px}
+.player-wrap:has(.ax-reaction){position:relative}
+.ax-reaction{position:absolute;z-index:10;bottom:15%;right:12%;pointer-events:none;font-size:42px;animation:ax-float 2s forwards}
+@keyframes ax-float{to{transform:translateY(-120px);opacity:0}}
+@keyframes ax-spin{to{transform:rotate(1080deg)}}
+@media(max-width:600px){.ax-tools{flex-wrap:nowrap;overflow-x:auto;padding:3px 0;max-width:calc(100vw - 32px)}.ax-tools button{flex:none}.ax-row{gap:5px}}
+@media(prefers-reduced-motion:reduce){.ax-reaction,.ax-wheel{animation:none}}
