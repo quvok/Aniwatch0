@@ -1,4 +1,5 @@
 import { getLanguage, isSpanish, tr } from "./i18n.js";
+import {voiceBadge} from "../plus/playback.js";
 import { displayTitle } from "./anime-language.js";
 import { mountAnimeAV1 } from "./animeav1-player.js";
 import {searchKodikAnime,getKodikEpisodeLink} from "../api/kodik.js";
@@ -307,7 +308,7 @@ export function mountStreamPlayer({root,anime,episode,onPlayback=()=>{},onEpisod
    };
    const render=()=>{
     const eps=episodesOf(selected);
-    const voiceButtons=available.map((item,index)=>'<button type="button" class="kodik-voice'+(item===selected?' on':'')+'" data-kodik-voice="'+index+'" aria-pressed="'+(item===selected?'true':'false')+'"><span>'+esc(item.translation?.title||tr("Озвучка ","Doblaje ")+(index+1))+'</span></button>').join("");
+    const voiceButtons=available.map((item,index)=>{const badge=inRoom||isSpanish()?"":voiceBadge(item,episodesOf(item),episode);return '<button type="button" class="kodik-voice'+(item===selected?' on':'')+'" data-kodik-voice="'+index+'" aria-pressed="'+(item===selected?'true':'false')+'"><span>'+esc(item.translation?.title||tr("Озвучка ","Doblaje ")+(index+1))+'</span>'+(badge?'<small class="awp-count">'+esc(badge)+'</small>':'')+'</button>'}).join("");
     const episodeInfo=eps.length?'<span class="kodik-episode-info">'+tr("Доступно серий: ","Episodios disponibles: ")+eps.length+'</span>':'<span class="kodik-episode-info">'+tr("Серия ","Episodio ")+episode+'</span>';
     options.innerHTML='<div class="kodik-picker"><div class="kodik-picker-head"><div><b>'+tr("Озвучка","Doblaje")+'</b><small>'+tr("Выбери студию — видео загрузится автоматически","Elige un doblaje para cargar el video")+'</small></div>'+episodeInfo+'</div><div class="kodik-voices">'+voiceButtons+'</div><div class="kodik-picker-bottom"><span class="kodik-current">'+tr("Выбрана: ","Seleccionado: ")+esc(selected.translation?.title||tr("Основной плеер","Reproductor principal"))+'</span><button type="button" class="stream-load" id="kodik-play">'+tr("Обновить плеер ","Recargar reproductor ")+'<span>↻</span></button></div></div>';
     options.querySelectorAll("[data-kodik-voice]").forEach(button=>button.addEventListener("click",()=>{

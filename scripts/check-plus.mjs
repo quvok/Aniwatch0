@@ -1,0 +1,60 @@
+import assert from "node:assert/strict";
+import { bingo, compareTaste, parseEpisodes, seasonKey, shelves } from "../js/plus/model.js";
+import { readPlus, writePlus, bindPlusOwner } from "../js/plus/storage.js";
+import { nextSolo, replayPosition, saveReplay, voiceBadge } from "../js/plus/playback.js";
+import { recordEpisode } from "../js/plus/bingo.js";
+
+const memory = new Map();
+Object.defineProperty(globalThis, "localStorage", {configurable:true, value:{
+  getItem:key=>memory.get(key) ?? null,
+  setItem:(key,value)=>memory.set(key,value)
+}});
+const date = new Date(2026, 11, 22, 14), now = date.getTime();
+const a = {id:1,s:"Завершён",e:5,g:["Экшен"]};
+const b = {id:2,s:"Онгоинг",ae:6,e:12};
+const c = {id:3,s:"Завершён",e:13};
+const state = {hist:{1:{ep:3,at:now-14*86400000},2:{ep:4,at:now}},watchedEpisodes:{1:[1,2,2,99],2:[1,2,3]}};
+const before = JSON.stringify(state);
+const groups = shelves([a,b,c],state,{},now,{2:5});
+assert.equal(groups.away[0].badge,"+1 сер.");
+assert.equal(groups.almost[0].badge,"Осталось 3");
+assert.equal(groups.short[0].id,3);
+assert.equal(groups.back[0].id,1);
+assert.equal(shelves([a],state,{},now-1).back.length,0);
+assert.equal(shelves([b],state,{},now).away.length,0);
+assert.equal(shelves([c],state,{3:true}).short.length,0);
+assert.equal(shelves([a],{...state,watchlist:{1:"completed"}},{},now).almost.length,0);
+assert.equal(JSON.stringify(state),before);
+assert.deepEqual(parseEpisodes("2, 4-6, 5",12),[2,4,5,6]);
+for (const invalid of ["2-1","1-13","0","2,,4","2+3"]) assert.equal(parseEpisodes(invalid,12),null);
+writePlus("fillers.1","2, 4-6");
+assert.equal(nextSolo(1,1,7,[3]),7);
+assert.equal(nextSolo(1,1,7,[3],true),3);
+assert.equal(nextSolo(1,3,6,[]),null);
+saveReplay(1,3,42);
+assert.deepEqual(replayPosition(1),{ep:3,t:42});
+bindPlusOwner(()=>"second");
+assert.equal(replayPosition(1),null);
+assert.equal(nextSolo(1,1,7,[]),2);
+bindPlusOwner(()=>null);
+saveReplay(1,null,0);
+assert.equal(replayPosition(1),null);
+assert.equal(voiceBadge({},[{number:1},{number:3}],2),"нет 2-й");
+assert.equal(voiceBadge({},[{number:1},{number:1}],1),"1 сер.");
+assert.equal(voiceBadge({last_episode:9},[],1),"посл. 9");
+assert.equal(voiceBadge({},[],1),"");
+assert.equal(compareTaste({1:5,2:2},{1:1,2:2}).percent,50);
+assert.equal(compareTaste({1:5},{2:5}).percent,null);
+recordEpisode(a,2,true,date);
+recordEpisode(a,2,true,date);
+assert.equal(Object.keys(readPlus("bingo",{})).length,1);
+const result = bingo(readPlus("bingo",{}),seasonKey(date));
+assert.equal(result.board.length,25);
+assert.equal(result.board.filter(([,ok])=>ok).length,4);
+assert.equal(bingo(readPlus("bingo",{}),"2027 Q1").board.some(([,ok])=>ok),false);
+recordEpisode(a,2,false,date);
+assert.deepEqual(readPlus("bingo",{}),{});
+const events = Array.from({length:50},(_,i)=>({id:i,season:seasonKey(date),day:String(i%30),
+ g:["Экшен","Комедия","Драма","Романтика","Фэнтези","Приключения","Детектив","Спорт","Фантастика","Повседневность"]}));
+assert.equal(bingo(events,seasonKey(date)).lines,12);
+console.log("AniWatch: подборки, бинго, оценки, филлеры, повтор и озвучки проверены.");

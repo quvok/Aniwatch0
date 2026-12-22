@@ -1,4 +1,9 @@
+import { mountTaste } from "./plus/taste.js";
+import { renderPicks } from "./plus/home.js";
+import { mountBingo, recordEpisode } from "./plus/bingo.js";
+import { bindPlusOwner } from "./plus/storage.js";
 import { getLanguage, isSpanish, tr } from "./core/i18n.js";
+import {nextSolo,replayLinks,replayPosition,saveReplay,soloControls} from "./plus/playback.js";
 import { displayTitle, spanishTitleIds } from "./core/anime-language.js";
 import { genreLabel, statusLabel } from "./core/anime-labels.js";
 import { fetchAnimeGenres as fetchDedicatedAnimeGenres } from "./api/genders.js";
@@ -52,6 +57,13 @@ var DUR=1420,GN=["Фэнтези","Экшен","Приключения","Ром�
 var D=[];
 var M={},H=[],AUTH_USER=null,AUTH_BUSY=false,socialChannelCleanup=null,socialLoadRequest=0,socialRefreshPending=false;
 var $=s=>document.querySelector(s),app=$("#app"),S=loadLocalState(),F={g:"",s:"r",q:"",status:""},T=[],P=null,AP=false,V={};
+bindPlusOwner(() => AUTH_USER?.id);
+if (!isSpanish()) {
+ const theme=document.createElement("link");
+ theme.rel="stylesheet";
+ theme.href="css/plus.css";
+ document.head.append(theme);
+}
 function sv(){saveLocalState(S,M);scheduleCloudSync(S);if(activePage()==="home")refreshContinueShelf()}
 function setAnimeHistory(id,patch){S.hist=S.hist||{};var previous=S.hist[id]&&typeof S.hist[id]==="object"?S.hist[id]:{};S.hist[id]={...previous,...patch}}
 function clearAnimePlaybackHistory(id){var previous=S.hist&&S.hist[id]||{};if(previous.voice)S.hist[id]={voice:previous.voice};else delete S.hist[id]}
@@ -71,7 +83,7 @@ window.addEventListener("online",()=>flushWatchTimeQueue());
 window.addEventListener("pagehide",flushWatchTimeBuffers);
 function df(){S=normalizeState(S)}
 df();
-function watchUrl(id,episode){var url=routeWatchUrl(id,episode);if(S&&S.room)url+=(url.indexOf("?")>=0?"&":"?")+"room="+encodeURIComponent(S.room);return url}
+function watchUrl(id,episode){var url=routeWatchUrl(id,episode);if(!S.room&&P?.replay&&Number(P.d.id)===Number(id))url+="&replay=1";if(S&&S.room)url+=(url.indexOf("?")>=0?"&":"?")+"room="+encodeURIComponent(S.room);return url}
 var LISTS=[["watching",tr("Смотрю", "En curso")],["planned",tr("Запланировано", "Pendiente")],["completed",tr("Просмотрено", "Visto")],["dropped",tr("Брошено", "Abandonado")]];
 var esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 var un=s=>String(s||"").replace(/&quot;/g,'"').replace(/&gt;/g,">").replace(/&lt;/g,"<").replace(/&amp;/g,"&");
@@ -150,7 +162,8 @@ function refreshEpisodeMarks(id){
   el.textContent=watched.length+" / "+(total||"—")+tr(" просмотрено", " vistos");
  });
 }
-function setEpisodeWatched(id,episode,done){var anime=M[Number(id)],available=anime?availableEpCount(anime):null;if(available!==null&&Number(episode)>available){toast(tr("Эта серия ещё не вышла", "Este episodio aún no se ha estrenado"));return}S.watchedEpisodes=S.watchedEpisodes||{};S.episodeProgressPending=S.episodeProgressPending||{};var number=Number(episode),owner=AUTH_USER?AUTH_USER.id:"guest",key=owner+"|"+Number(id)+":"+number,list=watchedFor(id).filter(n=>n!==number);if(done)list.push(number);list.sort((a,b)=>a-b);if(list.length)S.watchedEpisodes[id]=list;else delete S.watchedEpisodes[id];S.episodeProgressPending[key]=!!done;sv();refreshEpisodeMarks(id);if(AUTH_USER){var userId=AUTH_USER.id;saveEpisodeProgress(id,number,!!done,userId).then(saved=>{if(saved===true&&S.episodeProgressPending&&S.episodeProgressPending[key]===!!done){delete S.episodeProgressPending[key];saveLocalState(S,M)}}).catch(error=>console.warn("[AniWatch] Episode progress save failed; change kept locally:",error))}}
+function setEpisodeWatched(id,episode,done){var anime=M[Number(id)],available=anime?availableEpCount(anime):null;if(available!==null&&Number(episode)>available){toast(tr("Эта серия ещё не вышла", "Este episodio aún no se ha estrenado"));return}S.watchedEpisodes=S.watchedEpisodes||{};S.episodeProgressPending=S.episodeProgressPending||{};var number=Number(episode),owner=AUTH_USER?AUTH_USER.id:"guest",key=owner+"|"+Number(id)+":"+number,list=watchedFor(id).filter(n=>n!==number);if(!isSpanish() && (!done || !watchedFor(id).includes(number)))recordEpisode(anime,number,done);
+ if(done)list.push(number);list.sort((a,b)=>a-b);if(list.length)S.watchedEpisodes[id]=list;else delete S.watchedEpisodes[id];S.episodeProgressPending[key]=!!done;sv();refreshEpisodeMarks(id);if(AUTH_USER){var userId=AUTH_USER.id;saveEpisodeProgress(id,number,!!done,userId).then(saved=>{if(saved===true&&S.episodeProgressPending&&S.episodeProgressPending[key]===!!done){delete S.episodeProgressPending[key];saveLocalState(S,M)}}).catch(error=>console.warn("[AniWatch] Episode progress save failed; change kept locally:",error))}}
 window.addEventListener("aw-episode-progress-changed",event=>{
  var detail=event.detail||{};if(!AUTH_USER||detail.userId!==AUTH_USER.id)return;
  var previous=S.watchedEpisodes||{},next={};
@@ -247,9 +260,24 @@ function animeProgress(d){
  var watched=watchedFor(d.id).filter(n=>n>0&&n<=total).length;
  return Math.min(100,Math.round(watched/total*100));
 }
-function continueWatchingEntries(){return Object.keys(S.hist||{}).map(k=>{var anime=M[k],history=S.hist[k],episode=Number(history&&history.ep);if(!(Number(k)>0&&anime&&history&&episode>0))return null;if(watchedFor(k).includes(episode)){episode=nextUnwatchedEpisode(anime,episode);if(!episode)return null;return {id:k,episode,time:0,duration:0,at:Number(history.at)||0,speed:Number(history.speed)||1}}return {id:k,episode,time:Math.max(0,Number(history.t)||0),duration:Math.max(0,Number(history.duration)||0),at:Number(history.at)||0,speed:Number(history.speed)||1}}).filter(Boolean).sort((a,b)=>b.at-a.at).slice(0,6)}
+function continueWatchingEntries(){return Object.keys(S.hist||{}).map(k=>{var anime=M[k],history=S.hist[k],episode=Number(history&&history.ep);if(!(Number(k)>0&&anime&&history&&episode>0))return null;if(watchedFor(k).includes(episode)){episode=!S.room&&!isSpanish()?nextSolo(anime.id,episode,availableEpCount(anime),watchedFor(anime.id)):nextUnwatchedEpisode(anime,episode);if(!episode)return null;return {id:k,episode,time:0,duration:0,at:Number(history.at)||0,speed:Number(history.speed)||1}}return {id:k,episode,time:Math.max(0,Number(history.t)||0),duration:Math.max(0,Number(history.duration)||0),at:Number(history.at)||0,speed:Number(history.speed)||1}}).filter(Boolean).sort((a,b)=>b.at-a.at).slice(0,6)}
 function continueWatchingCards(){return continueWatchingEntries().map(entry=>{var progress=entry.duration>0?Math.min(100,Math.round(entry.time/entry.duration*100)):null;return card(M[entry.id],progress,watchUrl(entry.id,entry.episode),tr("Серия ", "Episodio ")+entry.episode)})}
-function refreshContinueShelf(){var host=$("#continue-shelf");if(!host)return;var cards=continueWatchingCards();host.outerHTML=row(tr("Продолжить просмотр", "Seguir viendo"),cards.length?cards:[('<p class="m">'+tr('Начни смотреть аниме — здесь появится твой прогресс.', 'Tu progreso aparecerá aquí cuando empieces a ver anime.')+'</p>')],tr("Вернись к серии, на которой остановился", "Retoma el episodio donde lo dejaste"),"continue-shelf")}
+function refreshContinueShelf(){
+ var host=$("#continue-shelf");if(!host)return;
+ if(!isSpanish()){
+  let picks=$("#aw-picks");
+  if(!picks){
+   picks=document.createElement("section");
+   picks.hidden=true;
+   picks.id="aw-picks";
+   picks.className="shelf aw-picks";
+   picks.setAttribute("aria-label","Подборки для тебя");
+   host.after(picks);
+  }
+  renderPicks({host:picks,state:S,media:M,catalog:D,card,convert:shikiToItem})
+   .catch(error=>console.warn("[AniWatch] Подборки временно недоступны",error));
+ }
+ var cards=continueWatchingCards();host.outerHTML=row(tr("Продолжить просмотр", "Seguir viendo"),cards.length?cards:[('<p class="m">'+tr('Начни смотреть аниме — здесь появится твой прогресс.', 'Tu progreso aparecerá aquí cuando empieces a ver anime.')+'</p>')],tr("Вернись к серии, на которой остановился", "Retoma el episodio donde lo dejaste"),"continue-shelf")}
 
 var cloudRefreshPromise=null,cloudRefreshAt=0;
 async function refreshCloudProgress(force=false){
@@ -431,7 +459,7 @@ function startInlineWatch(anime,episode){
  recordWatchEntry(anime,episode);
  var inlineWatchOwnerId=AUTH_USER&&AUTH_USER.id||null;INLINE_STREAM_PLAYER=mountStreamPlayer({root:host,anime,episode,resumeAt:Number(inlineResume.t)||0,resumeSpeed:Number(inlineResume.speed)||1,onEpisodeEnded:()=>{
   setEpisodeWatched(anime.id,episode,true);
-  var nextEpisode=nextUnwatchedEpisode(anime,episode);
+  var nextEpisode=!S.room&&!isSpanish()?nextSolo(anime.id,episode,availableEpCount(anime),watchedFor(anime.id)):nextUnwatchedEpisode(anime,episode);
   var next=nextEpisode&&section.querySelector('.episode-inline-play[data-v="'+nextEpisode+'"]');
   if(nextEpisode){
    setAnimeHistory(anime.id,{ep:nextEpisode,t:0,duration:0,at:Date.now()});sv();
@@ -498,6 +526,7 @@ async function loadKodikEpisodes(d){
    var list=$(".watch-episodes .eps");if(list)list.innerHTML=eps(d,Number(routeArgs()[1])||1);
    document.querySelectorAll('[data-episode-progress="'+d.id+'"]').forEach(el=>{el.textContent=watchedFor(d.id).length+" / "+(epTotal(d)||"—")+tr(" просмотрено", " vistos")});
    var toolbarTotal=$(".watch-toolbar > div span");if(toolbarTotal)toolbarTotal.textContent=tr("из ", "de ")+(epTotal(d)||"?");
+   if(P?.d===d)P.refreshSolo?.();
   }
  };
  if(kodikEpisodeMemory[cacheId]){apply(kodikEpisodeMemory[cacheId]);return}
@@ -612,6 +641,7 @@ V.title=p=>{
  var d=M[p[0]];if(!d)return renderMissing();
  document.title=displayTitle(d)+" — AniWatch";
  renderAnimePage({app,anime:d,state:S,lists:LISTS,cleanDescription:cleanDesc,escapeHtml:esc,background:bg,backdrop:bn,episodes:(anime,cur)=>eps(anime,cur,true),watchUrl});
+ if(!S.room&&!isSpanish()&&d.s!=='Скоро'&&availableEpCount(d)!==0)replayLinks(d.id);
   applyAnimeTheme(d,d.ban||d.img);
  setupEpisodeNavigator(d);
  loadNextEpisode(d);loadAnimeGenres(d);loadAnimeExtras(d);loadKodikEpisodes(d);loadRelated(d)
@@ -642,7 +672,7 @@ function jumpToEpisode(value,animeId){
 }
 
 var ROOM_CONNECTED=false,ROOM_LAST_SYNC=0,STREAM_PLAYER=null,INLINE_STREAM_PLAYER=null,ROOM_CLOCK_OFFSET=0,ROOM_CLOCK_READY=false,ROOM_CLOCK_TIMER=null,ROOM_CLOCK_ID=Math.random().toString(36).slice(2);
-function syncCurrentVoicePreference(){var voice=P&&S.hist&&S.hist[P.d.id]&&S.hist[P.d.id].voice;if(!voice||!["kodik","liberty"].includes(voice.provider)||!voice.id||!STREAM_PLAYER||!STREAM_PLAYER.syncTranslation)return;var media=STREAM_PLAYER.getPlaybackState?STREAM_PLAYER.getPlaybackState():{time:P.t||0,duration:0,playing:!!P.on,speed:P.sp||1};STREAM_PLAYER.syncTranslation(voice.id,media,voice.provider).then(changed=>{if(changed&&STREAM_PLAYER&&STREAM_PLAYER.syncPlayback)STREAM_PLAYER.syncPlayback(media)}).catch(error=>console.warn("[AniWatch] Cloud voice preference restore failed:",error))}
+function syncCurrentVoicePreference(){if(P?.replay)return;var voice=P&&S.hist&&S.hist[P.d.id]&&S.hist[P.d.id].voice;if(!voice||!["kodik","liberty"].includes(voice.provider)||!voice.id||!STREAM_PLAYER||!STREAM_PLAYER.syncTranslation)return;var media=STREAM_PLAYER.getPlaybackState?STREAM_PLAYER.getPlaybackState():{time:P.t||0,duration:0,playing:!!P.on,speed:P.sp||1};STREAM_PLAYER.syncTranslation(voice.id,media,voice.provider).then(changed=>{if(changed&&STREAM_PLAYER&&STREAM_PLAYER.syncPlayback)STREAM_PLAYER.syncPlayback(media)}).catch(error=>console.warn("[AniWatch] Cloud voice preference restore failed:",error))}
 function broadcastPlayback(type){
  if(!ROOM_CONNECTED||!P||STREAM_PLAYER?.supportsRoomSync?.()===false)return;
  var media=STREAM_PLAYER&&STREAM_PLAYER.getPlaybackState?STREAM_PLAYER.getPlaybackState():null;
@@ -690,10 +720,10 @@ function connectWatchParty(){
   else sendRoomEvent("request-state",{name:S.name||tr("Гость", "Invitado")}).catch(()=>{});
  }).catch(error=>{ROOM_CONNECTED=false;if(status)status.textContent=tr("Не удалось подключиться", "No se pudo conectar");console.error("[AniWatch] Room connect failed:",error);toast(tr("Не удалось подключиться к комнате", "No se pudo conectar a la sala"))});
 }
-function tick(s){if(!P)return;P.t=Math.min(DUR,P.t+s);if(P.t>=DUR){P.on=false;return nextEp()}
+function tick(s){if(!P||P.replay)return;P.t=Math.min(DUR,P.t+s);if(P.t>=DUR){P.on=false;return nextEp()}
  var tc=$("#tc"),pg=$("#pg"),pl=$(".play");if(!tc||!pg||!pl)return;tc.textContent=fm(P.t);pg.style.width=P.t/DUR*100+"%";pl.textContent=P.on?"❚❚":"▶";if(s){setAnimeHistory(P.d.id,{ep:P.n,t:P.t,at:Date.now()});if(!tick.l||Date.now()-tick.l>5000){tick.l=Date.now();sv()}}
  if(P.on&&ROOM_CONNECTED&&Date.now()-ROOM_LAST_SYNC>8000){ROOM_LAST_SYNC=Date.now();broadcastPlayback("playback")}}
-function pauseSave(){if(P&&!P.on&&P.t>0){setAnimeHistory(P.d.id,{ep:P.n,t:P.t,at:Date.now()});sv()}}
+function pauseSave(){if(P?.replay)return;if(P&&!P.on&&P.t>0){setAnimeHistory(P.d.id,{ep:P.n,t:P.t,at:Date.now()});sv()}}
 function nextEp(){var d=P.d,n=P.n,tot=epTotal(d);setEpisodeWatched(d.id,n,true);if(n<tot){setAnimeHistory(d.id,{ep:n+1,t:0,at:Date.now()});sv();try{sessionStorage.setItem("aw.ap","1")}catch(e){}location.href=watchUrl(d.id,n+1)}else if(!tot){setAnimeHistory(d.id,{ep:n,t:0,at:Date.now()});sv();toast(tr("Серия закончилась", "El episodio ha terminado"));$(".play").textContent="▶"}else{clearAnimePlaybackHistory(d.id);sv();toast(tr("Тайтл досмотрен 🎉", "Has terminado de ver el anime 🎉"));$(".play").textContent="▶"}}
 V.watch=p=>{
  var d=M[p[0]];if(!d)return renderMissing();
@@ -702,15 +732,38 @@ V.watch=p=>{
  if(queryRoom){var normalized=queryRoom.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,12),guestInvite=new URLSearchParams(location.search).get("guest")==="1",roomChanged=S.room!==normalized;if(roomChanged||guestInvite){S.room=normalized;if(roomChanged||guestInvite)S.roomHost=false;S.roomAnime=d.id;sv()}}
  var n=Math.max(p[1]||1,1),h=S.hist[d.id],available=availableEpCount(d);if(epTotal(d)>0)n=Math.min(n,epTotal(d));if(available!==null&&n>available){document.title=displayTitle(d)+tr(" · серия ещё не вышла — AniWatch", " · episodio aún no publicado — AniWatch");app.innerHTML=('<section class="offline-state"><div class="eyebrow">'+tr('СКОРО', 'PRÓXIMAMENTE')+'</div><h1>'+tr('Эта серия ещё не вышла', 'Este episodio aún no se ha estrenado')+'</h1><p>'+tr('Сейчас доступно ', 'Ahora mismo hay '))+available+tr(' серий. Вернись позже, когда выйдет серия ', ' episodios disponibles. Vuelve cuando se estrene el episodio ')+n+'.</p><a class="btn" href="'+titleUrl(d.id)+('">'+tr('Вернуться к аниме', 'Volver al anime')+'</a></section>');return}document.title=displayTitle(d)+tr(" · серия ", " · episodio ")+n+" — AniWatch";
  var inRoom=!!S.room;if(inRoom){S.roomAnime=d.id;S.roomEpisode=n;sv()}
- P={d:d,n:n,t:h&&h.ep==n?h.t:0,on:readAutoplay(),sp:h&&h.ep==n&&Number(h.speed)>0?Number(h.speed):1};
+ var solo=!inRoom&&!isSpanish(),replay=solo&&new URLSearchParams(location.search).get("replay")==="1",finished=false;
+ if(replay){
+  h=replayPosition(d.id);
+  var addr=new URL(location.href);
+  if(addr.searchParams.has("restart")){h=null;addr.searchParams.delete("restart");history.replaceState(history.state,"",addr)}
+ }
+ P={replay,d:d,n:n,t:h&&h.ep==n?h.t:0,on:readAutoplay(),sp:h&&h.ep==n&&Number(h.speed)>0?Number(h.speed):1};
  // External iframe players cannot expose playback events; save the selected title/episode without inventing a time or percentage.
- recordWatchEntry(d,n);
+ if(replay)saveReplay(d.id,n,P.t);else recordWatchEntry(d,n);
  renderWatchPage({app,anime:d,episode:n,inRoom,state:S,escapeHtml:esc,backdrop:bn,episodes:eps,episodeTotal:epTotal});
+ if(solo)P.refreshSolo=soloControls(d.id,n,()=>availableEpCount(d),replay);
  var historySaveAt=0;
- var playbackOwnerId=AUTH_USER&&AUTH_USER.id||null;STREAM_PLAYER=mountStreamPlayer({root:$("#stream-player"),anime:d,episode:n,inRoom,resumeAt:P.t,resumeSpeed:P.sp,preferredVoice:S.hist[d.id]?.voice||null,onEpisodeChange:async change=>{if(!inRoom||!S.roomHost||!change||!Number(change.episode)||Number(change.episode)===n)return;var next=Math.floor(Number(change.episode));await sendRoomEvent("episode-change",{animeId:d.id,episode:next,host:true});location.href=watchUrl(d.id,next)+"&room="+encodeURIComponent(S.room)},onTranslationChange:change=>{if(!change)return;var voiceId=change.translationId??change.voiceId;if(!voiceId)return;setAnimeHistory(d.id,{voice:{provider:String(change.provider||"kodik"),id:String(voiceId),title:String(change.title||""),updatedAt:Date.now()}});sv();if(!inRoom||!S.roomHost||!change.translationId)return;sendRoomEvent("translation-change",{animeId:d.id,episode:n,translationId:change.translationId,translationTitle:change.title||"",time:change.time,duration:change.duration,playing:change.playing,speed:change.speed,host:true}).catch(error=>console.warn("[AniWatch] Room translation broadcast failed:",error))},onReady:()=>{syncCurrentVoicePreference();if(inRoom){if(S.roomHost)broadcastPlayback("state");else sendRoomEvent("request-state",{name:S.name||tr("Гость", "Invitado")}).catch(()=>{})}},onEpisodeEnded:()=>{setEpisodeWatched(d.id,n,true);var nextEpisode=nextUnwatchedEpisode(d,n);if(nextEpisode&&S.autoNextEpisode!==false){setAnimeHistory(d.id,{ep:nextEpisode,t:0,duration:0,at:Date.now(),speed:P.sp||1});sv();try{sessionStorage.setItem("aw.ap","1")}catch(e){}setTimeout(()=>{location.href=watchUrl(d.id,nextEpisode)+(inRoom?"&room="+encodeURIComponent(S.room):"")},250)}else{if(nextEpisode)setAnimeHistory(d.id,{ep:nextEpisode,t:0,duration:0,at:Date.now(),speed:P.sp||1});else clearAnimePlaybackHistory(d.id);sv();toast(nextEpisode?tr("Серия завершена. Автопереход отключён.", "Episodio terminado. El salto automático está desactivado."):tr("Серия завершена", "Episodio terminado"))}},onWatchTime:(seconds,meta)=>recordWatchedTime(d.id,seconds,meta,playbackOwnerId),onPlayback:media=>{
+ var playbackOwnerId=AUTH_USER&&AUTH_USER.id||null;STREAM_PLAYER=mountStreamPlayer({root:$("#stream-player"),anime:d,episode:n,inRoom,resumeAt:P.t,resumeSpeed:P.sp,preferredVoice:S.hist[d.id]?.voice||null,onEpisodeChange:async change=>{if(!inRoom||!S.roomHost||!change||!Number(change.episode)||Number(change.episode)===n)return;var next=Math.floor(Number(change.episode));await sendRoomEvent("episode-change",{animeId:d.id,episode:next,host:true});location.href=watchUrl(d.id,next)+"&room="+encodeURIComponent(S.room)},onTranslationChange:change=>{if(replay||!change)return;var voiceId=change.translationId??change.voiceId;if(!voiceId)return;setAnimeHistory(d.id,{voice:{provider:String(change.provider||"kodik"),id:String(voiceId),title:String(change.title||""),updatedAt:Date.now()}});sv();if(!inRoom||!S.roomHost||!change.translationId)return;sendRoomEvent("translation-change",{animeId:d.id,episode:n,translationId:change.translationId,translationTitle:change.title||"",time:change.time,duration:change.duration,playing:change.playing,speed:change.speed,host:true}).catch(error=>console.warn("[AniWatch] Room translation broadcast failed:",error))},onReady:()=>{syncCurrentVoicePreference();if(inRoom){if(S.roomHost)broadcastPlayback("state");else sendRoomEvent("request-state",{name:S.name||tr("Гость", "Invitado")}).catch(()=>{})}},onEpisodeEnded:()=>{
+  if(finished&&replay)return;
+  var nextEpisode=solo?nextSolo(d.id,n,availableEpCount(d),watchedFor(d.id),replay):nextUnwatchedEpisode(d,n);
+  if(replay){
+   finished=true;
+   saveReplay(d.id,nextEpisode,0);
+   if(nextEpisode&&S.autoNextEpisode!==false){
+    try{sessionStorage.setItem("aw.ap","1")}catch(e){}
+    location.href=watchUrl(d.id,nextEpisode);
+   }else toast(nextEpisode?"Повтор приостановлен. Следующая серия — "+nextEpisode:"Повтор завершён");
+   return;
+  }
+  setEpisodeWatched(d.id,n,true);if(nextEpisode&&S.autoNextEpisode!==false){setAnimeHistory(d.id,{ep:nextEpisode,t:0,duration:0,at:Date.now(),speed:P.sp||1});sv();try{sessionStorage.setItem("aw.ap","1")}catch(e){}setTimeout(()=>{location.href=watchUrl(d.id,nextEpisode)+(inRoom?"&room="+encodeURIComponent(S.room):"")},250)}else{if(nextEpisode)setAnimeHistory(d.id,{ep:nextEpisode,t:0,duration:0,at:Date.now(),speed:P.sp||1});else clearAnimePlaybackHistory(d.id);sv();toast(nextEpisode?tr("Серия завершена. Автопереход отключён.", "Episodio terminado. El salto automático está desactivado."):tr("Серия завершена", "Episodio terminado"))}},onWatchTime:(seconds,meta)=>recordWatchedTime(d.id,seconds,meta,playbackOwnerId),onPlayback:media=>{
   // Save real HTML5 player progress; the legacy custom-player tick is not used here.
   var now=Date.now(),time=Math.max(0,Number(media.time)||0);
   if(time>0){
+   if(replay){
+    if(!finished&&(now-historySaveAt>=5000||!media.playing)){historySaveAt=now;saveReplay(d.id,n,time)}
+    return;
+   }
    setAnimeHistory(d.id,{ep:n,t:time,duration:Math.max(0,Number(media.duration)||0),at:now,speed:Number(media.speed)||1});
    P.t=time;P.on=!!media.playing;P.sp=Number(media.speed)||1;
    if(now-historySaveAt>=5000||!media.playing){historySaveAt=now;sv()}
@@ -948,6 +1001,7 @@ var calendarLoadRequest=0,calendarItems=[],calendarFollows={},calendarFilter="al
   }catch(error){console.warn("[AniWatch] Profile anime posters could not be hydrated:",error)}
   if(request!==profileStatsRequest||activePage()!=="profile")return;
   profileWatchStatsCache=watchStats;renderProfile({app,state:S,mediaMap:M,escapeHtml:esc,user:AUTH_USER,watchStats,watchStatsError});
+  if(!isSpanish()){mountTaste(app,S,M);mountBingo(app)}
   if(AUTH_USER&&AUTH_USER.id==="a0cf372c-5d93-4899-ab5d-1fb507387c06"&&String(AUTH_USER.email||"").trim().toLowerCase()==="demid.prim@gmail.com"){app.insertAdjacentHTML("afterbegin",('<a class="site-stats-shortcut" href="stats.html"><span><b>'+tr('Статистика сайта', 'Estadísticas del sitio')+'</b><small>'+tr('demid.prim@gmail.com · панель владельца', 'demid.prim@gmail.com · Panel de administración')+'</small></span><strong>↗</strong></a>'))}
  };
 function openAuthModal(){
@@ -1149,9 +1203,19 @@ async function boot(){
  hydrateStash();
  initRouteFilters();
  // Cloud sign-in and library restoration run independently of the first render.
- (async()=>{try{var auth=await initializeSupabaseAuth();AUTH_USER=auth.user;if(AUTH_USER){S=await restoreCloudState(S,AUTH_USER.id);syncCurrentVoicePreference();flushWatchTimeQueue(AUTH_USER.id);await xhyd();myListCloudAt=Date.now();var feedback=await loadRecommendationFeedback(AUTH_USER.id);S.recommendationDismissed={...(S.recommendationDismissed||{}),...feedback};saveLocalState(S,M);if(activePage()==="home"){refreshContinueShelf();loadHomeRecommendations()}else if(activePage()==="mylist")V.mylist();else if(activePage()==="favorites")V.favorites();else if(activePage()==="profile")V.profile();else if(activePage()==="calendar")V.calendar()}}catch(e){console.warn("[AniWatch] Supabase session restore failed:",e)}})();
+ const initialSession=initializeSupabaseAuth();
+ (async()=>{try{var auth=await initialSession;AUTH_USER=auth.user;if(AUTH_USER){
+  if(!isSpanish()){
+   if(activePage()==='watch')P?.refreshSolo?.(true);
+   if(activePage()==='title' && $('.awp-rewatch'))replayLinks(routeArgs()[0]);
+  }
+  S=await restoreCloudState(S,AUTH_USER.id);syncCurrentVoicePreference();flushWatchTimeQueue(AUTH_USER.id);await xhyd();myListCloudAt=Date.now();var feedback=await loadRecommendationFeedback(AUTH_USER.id);S.recommendationDismissed={...(S.recommendationDismissed||{}),...feedback};saveLocalState(S,M);if(activePage()==="home"){refreshContinueShelf();loadHomeRecommendations()}else if(activePage()==="mylist")V.mylist();else if(activePage()==="favorites")V.favorites();else if(activePage()==="profile")V.profile();else if(activePage()==="calendar")V.calendar()}}catch(e){console.warn("[AniWatch] Supabase session restore failed:",e)}})();
  app.innerHTML=('<p class="empty">'+tr('Загрузка каталога…', 'Cargando catálogo…')+'</p>');
  await ensureRouteItem();
+ // Only a requested replay needs the stored position before playback starts.
+ if(!isSpanish() && activePage()==="watch" && new URLSearchParams(location.search).get("replay")==="1"){
+  await Promise.race([initialSession.catch(()=>null),new Promise(resolve=>setTimeout(resolve,1500))]);
+ }
  var hydration=xhyd();
  if(activePage()==="home"||activePage()==="together"){
   await loadHomeCollections();
