@@ -12,7 +12,7 @@ export function extend(ctx){
  const fail=e=>{console.warn("[AniWatch]",e);toast("Не удалось выполнить действие. Проверь подключение.")};
  function button(label,a,v=""){return `<button type="button" data-ax="${a}" data-val="${escape(v)}">${escape(label)}</button>`}
  function modal(title,content){
-  document.querySelector("dialog.ax")?.close();
+  document.querySelector("dialog.ax[open]")?.close();
   const box=document.createElement("dialog");
   box.className="ax";box.setAttribute("aria-label",title);
   box.innerHTML=`<header><h2>${escape(title)}</h2><button type="button" aria-label="Закрыть">×</button></header>${content}`;
@@ -26,7 +26,7 @@ export function extend(ctx){
    const t=e.target.closest("[data-ax]");
    if(!t||pending)return;
    pending=true;t.disabled=true;
-   try{await run(t.dataset.ax,t.dataset.val,t)}catch(err){fail(err)}
+   try{const result=run(t.dataset.ax,t.dataset.val,t);if(result?.then)await result}catch(err){fail(err)}
    finally{pending=false;t.disabled=false}
   });
  }
@@ -71,6 +71,7 @@ export function extend(ctx){
   const skip=duo?.seen||new Set(read("passes",[])),s=state();
   const box=modal(duo?"Свайпы вдвоём":"Что посмотреть",'<p class="ax-deck">Загружаем…</p>');
   const deck=box.querySelector(".ax-deck");
+  deck.addEventListener("dragstart",e=>e.preventDefault());
   let items=[],page=1,current;
   async function next(){
    while(!items.length&&page<=5){

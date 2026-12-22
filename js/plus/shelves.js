@@ -85,7 +85,7 @@ export function studioFeed(ctx){
  }
  function home(){
   const root=document.querySelector(".home-primary");
-  if(root){arrange();extra()}
+  if(root){arrange()}
  }
  function catalog(){
   const target=document.querySelector("#cr");
