@@ -117,6 +117,8 @@ export function extend(ctx){
  }
  function title(id){
   const root=app.querySelector(".title-episodes")||app;
+  const runs=read("reruns."+id,0);
+  if(runs){const info=document.createElement("small");info.textContent="Повторных просмотров · "+runs;root.prepend(info)}
   bar(root,button("С другом","duo",id)+button("Озвучки","voices",id)+button("Моменты","moments")+button("Скрыть тайтл","hide",id));
  }
  function profile(){

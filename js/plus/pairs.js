@@ -95,7 +95,7 @@ export function pairs(ctx){
   if(!p||p.guest||(!force&&Date.now()-sent<15000))return;
   sent=Date.now();
   sessionStorage.setItem("aw.duo",JSON.stringify({...p,id,ep,t}));
-  put(p.key,"progress",id,{episode:ep,position_sec:Math.floor(t)}).catch(ctx.fail);
+  return put(p.key,"progress",id,{episode:ep,position_sec:Math.floor(t)}).catch(ctx.fail);
  }
  async function popular(){
   if(!mine())return [];

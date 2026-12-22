@@ -14,6 +14,7 @@ window.fetch=async input=>{
  const url=String(input);
  if(url.includes('anilibria.top'))return new Promise(()=>{});
  if(url.includes('/graphql'))return Response.json({data:{popular:[{id:123,name:'Test Pilot',russian:'Проверка',status:'released',episodes:12,genres:[]}],ongoing:[],recent:[]}});
+ if(url.includes("/animes?"))return Response.json([{id:444,name:"Swipe",status:"released",episodes:12,genres:[]}]);
  return Response.json([]);
 };
 const started=Date.now();
@@ -46,6 +47,13 @@ let timer=setInterval(async ()=>{
   document.querySelector('dialog.ax [data-ax="save"]').click();
   document.querySelector('.ax-tools [data-ax="moments"]').click();
   if(!document.querySelector('dialog[open] h2')?.textContent.includes('момент'))return fail("moments");
+  document.querySelector("dialog[open]").close();
+  document.querySelector('.ax-tools [data-ax="swipe"]').click();
+  for(let i=0;i<60&&!document.querySelector('dialog[open] [data-ax="pick"]');i++)await new Promise(r=>setTimeout(r,30));
+  const pick=document.querySelector('dialog[open] [data-ax="pick"]');
+  if(!pick)return fail("no swipe candidate");
+  pick.click();
+  if(JSON.parse(localStorage.getItem("aw"))?.watchlist?.[1000000444]!=="planned")return fail("swipe missing");
   setTimeout(()=>location.replace("/?page=profile"),100);
  }else if(Date.now()-started>6000){clearInterval(timer);fail(document.body.innerText)}
 },80);
