@@ -29,7 +29,7 @@ if (window===top) {
   const original=matchMedia.bind(window);
   window.matchMedia=q=>q.includes("reduced-motion")?{matches:true}:original(q);
   const extra=extend({app,state:()=>state,media:()=>media,user:()=>null,catalog:()=>rows.slice(0,2),
-    card:d=>renderAnimeCard(d,{state,background:()=>"none"}),escape:String,title:d=>d.n,lists:[],
+    card:d=>renderAnimeCard(d,{state,background:()=>"none"}),escape:String,title:d=>d?.n||"",lists:[],
     convert:d=>d,load:async()=>[...rows,rows[0]],toast:fail});
   extra.list();
   function inspect(title) {
@@ -61,7 +61,7 @@ if (window===top) {
   }
   box.querySelector("[data-ax=planned]").click();
   const first=await pick();again.click();const second=await pick();
-  if(first===second || !state.watchlist[first] || !state.watchlist[second])throw Error("planned");
+  if(first===second || state.watchlist[first]!=="planned" || state.watchlist[second]!=="planned")throw Error("planned");
   parent.postMessage(innerWidth,location.origin);
 } catch(error){fail(error)}
 </script></body></html>
