@@ -75,7 +75,13 @@ export async function fetchAniLibriaHomeCollections() {
       }
       if (!anime || seen.has(Number(anime.id))) continue;
       seen.add(Number(anime.id));
-      result[key].push(anime);
+      // Only trust the alternate cover when the release carries the same explicit ID.
+      let releasePoster = "";
+      if (Number(release.shikimori?.id) === Number(anime.id)) {
+        const path = release.poster?.src || release.poster?.thumbnail;
+        if (typeof path === "string" && /^\/(?!\/)/.test(path)) releasePoster = "https://anilibria.top" + path;
+      }
+      result[key].push({...anime,releasePoster});
       if (result[key].length === 15) break;
     }
   }

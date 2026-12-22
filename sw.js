@@ -1,9 +1,9 @@
-var V="aw-v239",SHELL=[
+var V="aw-v240",SHELL=[
  "./","index.html","stats.html","catalog.html","favorites.html","lists.html","together.html",
  "profile.html","random.html","anime.html","watch.html","collections.html","calendar.html",
  "css/style.css","css/brand-refresh.css","css/favorite-position-fix.css","css/home-banner-background.css",
  "js/plus/model.js","js/plus/home.js","js/plus/storage.js","js/plus/taste.js","js/plus/bingo.js","js/plus/playback.js","css/plus.css",
- "js/app.js","js/components/site-header.js","js/components/anime-card.js","js/components/banner.js",
+ "js/app.js","js/core/posters.js","js/components/site-header.js","js/components/anime-card.js","js/components/banner.js",
  "js/api/shikimori.js","js/api/animeav1.js","js/api/anilibria.js","js/api/genders.js","js/api/kodik.js","js/api/kodik-replacer.js",
  "js/core/anime-theme.js","js/core/i18n.js","js/core/anime-language.js","js/core/anime-titles-es.js","js/core/anime-labels.js","js/core/storage.js","js/core/library-import.js","js/core/recommendations.js",
  "js/core/router.js","js/core/supabase.js","js/core/calendar-push.js","js/core/analytics.js",
@@ -17,7 +17,7 @@ self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.a
 // App modules are network-first: after a deploy the page must not mix fresh HTML
 // with stale JS/CSS from the previous cache version. Offline still falls back to
 // the precached shell. Everything else uses stale-while-revalidate.
-// Remote images/posters are never cached.
+// Leave remote posters to the browser HTTP cache. Do not copy them into Cache Storage.
 // Cache writes are best-effort: cloning a response can fail if another consumer
 // has already used its body. Never let that prevent the original response from
 // reaching the page or create an unhandled rejection.
@@ -36,7 +36,7 @@ self.addEventListener("fetch",e=>{
  var r=e.request;
  if(r.method!=="GET")return;
  var u=new URL(r.url);
- if(u.origin!==location.origin){if(r.destination==="image")e.respondWith(fetch(new Request(r,{cache:"no-store"})));return;}
+ if(u.origin!==location.origin)return;
  if(r.mode==="navigate"){
   var key=u.origin+u.pathname;
   e.respondWith(fetch(r).then(x=>{

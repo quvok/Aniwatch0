@@ -1,3 +1,4 @@
+import { createPosters, posterUrl } from "./core/posters.js";
 import { mountTaste } from "./plus/taste.js";
 import { renderPicks } from "./plus/home.js";
 import { mountBingo, recordEpisode } from "./plus/bingo.js";
@@ -88,12 +89,10 @@ var LISTS=[["watching",tr("Смотрю", "En curso")],["planned",tr("Запла
 var esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 var un=s=>String(s||"").replace(/&quot;/g,'"').replace(/&gt;/g,">").replace(/&lt;/g,"<").replace(/&amp;/g,"&");
 var gr=d=>"linear-gradient(160deg,"+d.c[0]+","+d.c[1]+")";
-function shikiImageUrl(path){
- if(!path)return "";
- var value=String(path).trim();if(!value)return "";
- var url=value.startsWith("//")?"https:"+value:value.startsWith("http")?value:"https://shikimori.io"+(value.startsWith("/")?value:"/"+value);
- try{var parsed=new URL(url);if(/\/missing_original(?:\.[a-z0-9]+)?$/i.test(parsed.pathname))return "";return url}catch(e){return ""}
-}
+const shikiImageUrl = posterUrl;
+const posters = createPosters({
+ root:app, graph:fetchAnimePostersByIds, rest:fetchAnimeByIds, optimize:optimizedPoster, model:id=>M[id]
+});
 var bg=d=>{var image=shikiImageUrl(d.img);return(image?"url('"+image+"') center/cover no-repeat,":"")+gr(d)};
 function bn(d,includePoster=false){
  var images=[shikiImageUrl(d.ban)];
@@ -102,7 +101,7 @@ function bn(d,includePoster=false){
  return ["linear-gradient(0deg,#000 5%,rgba(0,0,0,.12) 65%,rgba(0,0,0,.08))",...layers,gr(d)].join(", ");
 }
 var fm=t=>{t=Math.floor(t);return(t/60|0)+":"+("0"+t%60).slice(-2)};
-function card(d,pr,href,badge){return renderAnimeCard(d,{state:S,background:bg,progress:pr,href:href||titleUrl(d.id),badge:badge,imageUrl:optimizedPoster})}
+function card(d,pr,href,badge){return renderAnimeCard(d,{state:S,background:gr,progress:pr,href:href||titleUrl(d.id),badge:badge,imageUrl:()=>posters.source(d)})}
 function optimizedPoster(path){if(!path)return "";var value=shikiImageUrl(path);if(document.documentElement.dataset.dataSaver!=="true")return value;return value.replace(/\/cover\/large\//,"/cover/medium/").replace(/\/original\//,"/preview/")}
 var row=(t,a,sub,id)=>'<section class="shelf"'+(id?' id="'+id+'"':"")+'><div class="shelf-head"><div><h2>'+t+'</h2>'+(sub?'<p class="shelf-sub">'+sub+'</p>':"")+'</div></div><div class="row">'+a.join("")+'</div></section>';
 var epLabel=d=>d.e>0?d.e+tr(" серий", " episodios"):d.ae>0?tr("Вышло ", "Publicados: ")+d.ae+tr(" серий", " episodios"):tr("Количество серий уточняется", "Número de episodios por confirmar");
@@ -1249,11 +1248,11 @@ async function loadHomeCollections(){
 
 async function loadCuratedHomeCollections(){
  var cached;
- try{cached=JSON.parse(localStorage.getItem("aw-home-anilibria-shiki-v4")||"null")}catch(error){}
+ try{cached=JSON.parse(localStorage.getItem("aw-home-anilibria-shiki-v5")||"null")}catch(error){}
  if(cached?.source&&Date.now()-cached.at<15*60*1000)return cached.source;
  try{
   var source=await fetchAniLibriaHomeCollections();
-  try{localStorage.setItem("aw-home-anilibria-shiki-v4",JSON.stringify({source,at:Date.now()}))}catch(error){}
+  try{localStorage.setItem("aw-home-anilibria-shiki-v5",JSON.stringify({source,at:Date.now()}))}catch(error){}
   return source;
  }catch(error){
   console.warn("[AniWatch] AniLibria home collections unavailable:",error);
@@ -1306,56 +1305,13 @@ async function xhyd(){
   }catch(e){console.warn("[AniWatch] Could not hydrate Shikimori items in the saved list:",e);break}
  }
 }
-// Shikimori is the single source for poster artwork. Keep image URLs transient.
 async function xshikiPosters(L,{resolveMalIds=false}={}){
- L=(L||[]).filter(Boolean);
- var findItem=id=>(L||[]).find(x=>Number(x.shikiId||((Number(x.id)||0)>=1000000000?Number(x.id)-1000000000:0))===Number(id));
- var ids=[...new Set((L||[]).map(d=>Number(d.shikiId||((Number(d.id)||0)>=1000000000?Number(d.id)-1000000000:0))).filter(id=>{
-  if(!Number.isInteger(id)||id<=0)return false;
-  var item=findItem(id);
-  return !dHasImage(L,id)||(resolveMalIds&&item&&!Number(item.mal));
- }))];
- try{
-  for(var i=0;i<ids.length;i+=50){
-   var batchIds=ids.slice(i,i+50),posters=await fetchAnimePostersByIds(batchIds);
-   posters.forEach(a=>{
-    var d=findItem(a.id);if(!d)return;
-    var poster=a.poster||{},path=shikiImageUrl(poster.originalUrl||poster.mainUrl);
-    if(path)d.img=path;
-    if(Number(a.malId)>0)d.mal=Number(a.malId);
-    M[d.id]=d;if(d.source==="shikimori"){S.shikiAnime=S.shikiAnime||{};S.shikiAnime[d.id]=d}
-   });
-  }
- }catch(e){console.warn("[AniWatch] Shikimori GraphQL poster lookup failed:",e)}
- // REST is a fallback only; never treat Shikimori's missing_original image as artwork.
- var restIds=ids.filter(id=>{var d=findItem(id);return d&&!shikiImageUrl(d.img)});
- for(var j=0;j<restIds.length;j+=50){
-  try{
-   var batch=await fetchAnimeByIds(restIds.slice(j,j+50));
-   batch.forEach(a=>{
-    var d=findItem(a.id);if(!d)return;
-    var image=a.image||{},path=shikiImageUrl(image.original||image.preview||image.x96);
-    if(path)d.img=path;
-    if(Number(a.myanimelist_id)>0)d.mal=Number(a.myanimelist_id);
-    M[d.id]=d;if(d.source==="shikimori"){S.shikiAnime=S.shikiAnime||{};S.shikiAnime[d.id]=d}
-   });
-  }catch(e){console.warn("[AniWatch] Shikimori REST poster fallback failed:",e);break}
- }
- document.querySelectorAll("[data-anime-id]").forEach(el=>{
-  var d=M[Number(el.dataset.animeId)];if(!d||!shikiImageUrl(d.img))return;
-  var poster=el.classList.contains("card")?el.querySelector(".poster"):el.classList.contains("collection-anime-poster")?el:el.classList.contains("poster")?el:null;
-  if(!poster)return;
-  if(el.classList.contains("collection-anime-poster")){var img=document.createElement("img");img.src=d.img;img.alt="";img.loading="lazy";img.fetchPriority="low";poster.replaceChildren(img)}
-  else{poster.style.background=bg(d);var img=poster.querySelector(".poster-image");if(!img){img=document.createElement("img");img.className="poster-image";img.alt="";img.loading="lazy";img.fetchPriority="low";img.decoding="async";poster.prepend(img)}if(img.src!==d.img)img.src=d.img;img.onerror=function(){var fallback=d.posterFallback;if(fallback&&this.dataset.posterFallback!=="used"){this.dataset.posterFallback="used";this.src=fallback;return}this.removeAttribute("src");this.style.display="none"};var letter=poster.querySelector("i");if(letter)letter.remove()}
- });
+ await posters.hydrate(L||[],resolveMalIds);
  var current=M[routeArgs()[0]],player=$(".player");if(current&&player&&shikiImageUrl(current.img))player.style.background=bn(current);
  var hero=$("#hw .hero-editorial"),featuredItem=H[featuredIndex%H.length];
  if(hero&&featuredItem)hero.style.background=bn(featuredItem,true);
- sv();
 }
-function dHasImage(list,id){
- return (list||[]).some(d=>Number(d.shikiId||((Number(d.id)||0)>=1000000000?Number(d.id)-1000000000:0))===id&&!!shikiImageUrl(d.img));
-}
+
 V.catalog=()=>{
  clearTimeout(xCF.h);xSearchRequest++;xCF.p=1;xCF.more=true;xCF.busy=false;xCF.k++;
  renderCatalogPage({
@@ -1467,7 +1423,7 @@ function hydrateStash(){
 function shikiToItem(a){
  var st=a.status==="released"?"Завершён":a.status==="ongoing"?"Онгоинг":a.status==="anons"?"Скоро":"";
  var genres=Array.isArray(a.genres)?a.genres.map(g=>esc(g.russian||g.name||"")).filter(Boolean):[];
- var image=a.image||{},path=a.poster?.mainUrl||a.poster?.originalUrl||image.original||image.preview||image.x96||"";
+ var path=posters.remember({id:1000000000+Number(a.id),shikiId:Number(a.id)},a);
  var airDate=String(a.aired_on||a.airedOn?.date||"");
  return {id:1000000000+Number(a.id),shikiId:Number(a.id),source:"shikimori",
   detailsLoaded:Array.isArray(a.genres)&&Object.hasOwn(a,"duration"),
@@ -1558,7 +1514,7 @@ var heroTouch=null;listen(document,"touchstart",e=>{var h=e.target.closest("#hw 
 listen(document,"click",e=>{var t=e.target.closest("[data-a]");if(!t)return;var a=t.dataset.a,i=+t.dataset.i,v=t.dataset.v;
  if(a==="theme-toggle"){e.preventDefault();const next=document.documentElement.dataset.theme==="light"?"dark":"light";applySiteTheme(next);try{localStorage.setItem("aw.theme",next)}catch(error){}const light=next==="light";t.innerHTML=light?'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 13A8.5 8.5 0 0 1 11 3.1 8.5 8.5 0 1 0 20.9 13Z"></path></svg>';t.setAttribute("aria-label",light?tr("Переключить на тёмную тему", "Cambiar al tema oscuro"):tr("Переключить на светлую тему", "Cambiar al tema claro"));t.title=light?tr("Тёмная тема", "Tema oscuro"):tr("Светлая тема", "Tema claro")}
  else if(a==="theme-set"){e.preventDefault();const preference=applySiteTheme(v);try{localStorage.setItem("aw.theme",preference)}catch(error){}document.querySelectorAll("[data-a='theme-set']").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.v===preference)));toast(preference==="light"?tr("Светлая тема включена", "Tema claro activado"):preference==="system"?tr("Используется тема системы", "Se usa el tema del sistema"):tr("Тёмная тема включена", "Tema oscuro activado"))}
- else if(a==="data-saver"){e.preventDefault();var enabled=document.documentElement.dataset.dataSaver!=="true";document.documentElement.dataset.dataSaver=String(enabled);try{localStorage.setItem("aw.dataSaver",enabled?"1":"0")}catch(error){}t.setAttribute("aria-pressed",String(enabled));toast(enabled?tr("Экономия трафика включена", "Ahorro de datos activado"):tr("Экономия трафика выключена", "Ahorro de datos desactivado"));document.querySelectorAll(".poster-image").forEach(image=>{var anime=M[Number(image.closest("[data-anime-id]")?.dataset.animeId)];if(anime)image.src=optimizedPoster(anime.img)});document.querySelectorAll("[data-a='data-saver']").forEach(button=>button.setAttribute("aria-pressed",String(enabled)))}
+ else if(a==="data-saver"){e.preventDefault();var enabled=document.documentElement.dataset.dataSaver!=="true";document.documentElement.dataset.dataSaver=String(enabled);try{localStorage.setItem("aw.dataSaver",enabled?"1":"0")}catch(error){}t.setAttribute("aria-pressed",String(enabled));toast(enabled?tr("Экономия трафика включена", "Ahorro de datos activado"):tr("Экономия трафика выключена", "Ahorro de datos desactivado"));posters.refresh();document.querySelectorAll("[data-a='data-saver']").forEach(button=>button.setAttribute("aria-pressed",String(enabled)))}
  else if(a==="report-anime"){e.preventDefault();var anime=M[routeArgs()[0]];if(!anime)return;var kind=prompt(tr("Что не так? Напиши: постер, название, серии, описание или другое.", "Indica qué quieres reportar: póster, título, episodios, descripción u otro."),tr("Другое", "Otro"));if(kind===null)return;var details=prompt(tr("Коротко опиши проблему (необязательно).", "Describe brevemente el problema (opcional)."),"")||"";var report=[tr("AniWatch: ошибка в карточке аниме", "AniWatch: problema en la ficha de anime"),tr("Название: ", "Título: ")+displayTitle(anime),"ID: "+anime.id+(anime.mal?" (MAL "+anime.mal+")":"")+(anime.shikiId?" (Shikimori "+anime.shikiId+")":""),tr("Категория: ", "Categoría: ")+kind,tr("Описание: ", "Descripción: ")+details,tr("Страница: ", "Página: ")+location.href].join("\n");if(navigator.clipboard?.writeText)navigator.clipboard.writeText(report).then(()=>toast(tr("Отчёт скопирован — отправь его команде проекта", "Informe copiado. Envíalo al equipo de AniWatch.")),()=>prompt(tr("Скопируй текст отчёта:", "Copia el texto del informe:"),report));else prompt(tr("Скопируй текст отчёта:", "Copia el texto del informe:"),report)}
  else if(a==="tonight-pick"){e.preventDefault();var genreId=$("#tonight-genre")?.value||"",format=$("#tonight-format")?.value||"any",resultHost=$("#tonight-result");if(!resultHost)return;resultHost.innerHTML=('<p class="m">'+tr('Ищем в каталоге Shikimori…', 'Buscando en el catálogo de Shikimori…')+'</p>');(async()=>{try{var label=$("#tonight-genre")?.selectedOptions?.[0]?.textContent?.trim()||"",kind=format==="movie"?"MOVIE":"",fallbackNotice="";async function collect(genre){var out=new Map(),eligible=[];for(var page=1;page<=3;page++){var batch=await fetchCatalogPage({page:page,limit:50,order:"ranked",genre:genre,format:kind});batch.forEach(item=>{if(Number(item.id)>0)out.set(Number(item.id),item)});var mapped=[...out.values()].map(shikiToItem).filter(item=>item&&item.shikiId>0&&(format!=="short"||(item.e>0&&item.e<=13)));eligible=mapped.filter(item=>{var ids=[item.id,item.shikiId+1000000000,item.aniId,item.mal].filter(Boolean).map(String);return !ids.some(id=>S.hist?.[id]||S.watchedEpisodes?.[id]?.length||S.fav?.map(String).includes(id)||["completed","dropped"].includes(String(S.watchlist?.[id]||"")))});if(eligible.length)break}return eligible}var pool=await collect(genreId);if(!pool.length&&genreId){fallbackNotice=tr('По жанру «', 'Para el género «')+label+tr('» Shikimori не вернул подходящих тайтлов; ниже общая подборка по рейтингу Shikimori.', '», Shikimori no encontró títulos adecuados. Debajo tienes una selección basada en sus valoraciones generales.');pool=await collect("")}if(!pool.length){resultHost.innerHTML=('<p class="m">'+tr('Не нашлось тайтлов, подходящих под эти фильтры и твой список просмотра.', 'No encontramos títulos que coincidan con los filtros y tu lista.')+'</p>');return}var ranked=pool.slice().sort((a,b)=>Number(b.r||0)-Number(a.r||0)),shortlist=ranked.slice(0,Math.max(1,Math.ceil(ranked.length*.65))),summary=shortlist[Math.floor(Math.random()*shortlist.length)],pick=shikiToItem(await fetchAnimeById(summary.shikiId));pick.aniId=pick.aniId||summary.aniId;pick.c=summary.c||pick.c;pick.ban=summary.ban||pick.ban;M[pick.id]=pick;S.shikiAnime=S.shikiAnime||{};S.shikiAnime[pick.id]=pick;resultHost.innerHTML=(fallbackNotice?'<p class="tonight-fallback-note">'+esc(fallbackNotice)+'</p>':"")+'<div class="tonight-pick">'+card(pick)+('<p>'+tr('Рейтинг Shikimori: ★ ', 'Valoración de Shikimori: ★ '))+(Number(pick.r||0).toFixed(1))+' · '+esc((pick.g||[]).slice(0,3).map(genreLabel).join(" · ")||tr("жанры не указаны", "géneros no indicados"))+'</p></div>';xshikiPosters([pick]).catch(error=>console.warn("[AniWatch] Tonight picker poster lookup failed:",error))}catch(error){console.warn("[AniWatch] Tonight picker Shikimori query failed:",error);resultHost.innerHTML=('<p class="m">'+tr('Не удалось загрузить каталог Shikimori. Проверь соединение и попробуй ещё раз.', 'No se pudo cargar el catálogo de Shikimori. Comprueba tu conexión e inténtalo de nuevo.')+'</p>')}})()}
  else if(a==="profile-recap"){e.preventDefault();var canvas=document.createElement("canvas");canvas.width=1200;canvas.height=630;var ctx=canvas.getContext("2d"),gradient=ctx.createLinearGradient(0,0,1200,630);gradient.addColorStop(0,"#17142b");gradient.addColorStop(1,"#42256d");ctx.fillStyle=gradient;ctx.fillRect(0,0,1200,630);ctx.fillStyle="#bda4ff";ctx.font="bold 28px sans-serif";ctx.fillText(tr("ANIWATCH · МОИ ИТОГИ", "ANIWATCH · MI RESUMEN"),72,90);ctx.fillStyle="#fff";ctx.font="bold 54px sans-serif";ctx.fillText(String(S.name||tr("Мой профиль", "Mi perfil")).slice(0,24),72,190);var list=S.watchlist||{},entries=Object.values(list),completed=entries.filter(x=>x==="completed").length,episodes=Object.values(S.watchedEpisodes||{}).reduce((n,a)=>n+(Array.isArray(a)?new Set(a).size:0),0),hours=Math.round((Number((profileWatchStatsCache||{}).totalSeconds)||0)/3600);ctx.font="bold 38px sans-serif";[[tr("Аниме в списках", "Animes en listas"),entries.length],[tr("Завершено", "Completados"),completed],[tr("Отмечено серий", "Episodios marcados"),episodes],[tr("Часов просмотра", "Horas de reproducción"),hours]].forEach((item,index)=>{var x=72+(index%2)*540,y=310+Math.floor(index/2)*145;ctx.fillStyle="#c4b5fd";ctx.fillText(String(item[1]),x,y);ctx.fillStyle="#fff";ctx.font="24px sans-serif";ctx.fillText(item[0],x,y+42);ctx.font="bold 38px sans-serif"});ctx.fillStyle="#cbd5e1";ctx.font="18px sans-serif";ctx.fillText(tr("Создано локально · AniWatch", "Creado en este dispositivo · AniWatch"),72,590);canvas.toBlob(blob=>{if(!blob){toast(tr("Не удалось создать карточку", "No se pudo crear la tarjeta"));return}var link=document.createElement("a");link.href=URL.createObjectURL(blob);link.download="aniwatch-itogi.png";link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);toast(tr("Карточка итогов скачана", "Tarjeta de resumen descargada"))},"image/png")}
