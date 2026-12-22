@@ -1,0 +1,48 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self'">
+<style>.poster-image{width:55px;height:80px}.card{display:inline-block}</style>
+<main id="app"><div id="popular"></div><section id="picks"></section></main>
+<script type="module">
+const fail = error => fetch("/fail?"+encodeURIComponent(String(error)));
+try {
+  const {createPosters}=await import("/js/core/posters.js");
+  const {renderAnimeCard}=await import("/js/components/anime-card.js");
+  const {renderPicks}=await import("/js/plus/home.js");
+  const root=document.querySelector("#app"),host=document.querySelector("#picks");
+  const short={id:1000000001,n:"Короткий сериал",s:"Завершён",e:10,img:"/broken.jpg"};
+  const old={id:1000000002,n:"Давно не смотрел",s:"Завершён",e:12,img:"/good.jpg"};
+  const late={id:1000000003,n:"Поздняя карточка",s:"Завершён",e:6};
+  const media={[short.id]:short,[old.id]:old,[late.id]:late};
+  const requests=[];
+  const covers=createPosters({
+    root,model:id=>media[id],
+    optimize:url=>url.endsWith("/good.jpg") ? location.origin+"/cover.svg" : url,
+    graph:async ids=>{requests.push(...ids);return ids.map(id=>({id,poster:{mainUrl:"/good.jpg"}}))},
+    rest:async()=>{throw Error("unexpected REST")}
+  });
+  const card=d=>renderAnimeCard(d,{state:{},background:()=>"none",imageUrl:()=>covers.source(d)});
+  document.querySelector("#popular").innerHTML=card(short);
+  const state={hist:{[old.id]:{ep:1,at:1}},watchlist:{},watchedEpisodes:{}};
+  await renderPicks({media,catalog:[short,late],host,card,state});
+  const choose=key=>host.querySelector('[data-pick="'+key+'"]').click();
+  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  async function check(count){
+    for(let i=0;i<120;i++){
+      const images=[...root.querySelectorAll(".poster-image")];
+      if(images.length===count && images.every(img=>img.naturalWidth===100) && !root.querySelector(".poster > i"))return;
+      await wait(35);
+    }
+    throw Error("Image recovery failed: "+root.innerText+" "+requests.join(","));
+  }
+  choose("short");
+  await check(3);
+  choose("back");
+  await check(2);
+  choose("short");
+  await check(3);
+  if(requests.sort().join(",")!=="1,3")throw Error("Duplicate or missing requests: "+requests);
+  await fetch("/pass");
+} catch(error){await fail(error)}
+</script>
