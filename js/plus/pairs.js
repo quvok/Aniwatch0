@@ -86,13 +86,13 @@ export function pairs(ctx){
  function session(){
   try{
    const p=JSON.parse(sessionStorage.getItem("aw.duo"));
-   if(p&&state().roomHost&&p.code===state().room&&p.owner===mine())return p;
+   if(p&&(state().roomHost||p.guest)&&p.code===state().room&&p.owner===mine())return p;
   }catch{}
  }
  let sent=0;
  function progress(id,ep,t,force=false){
   const p=session();
-  if(!p||(!force&&Date.now()-sent<15000))return;
+  if(!p||p.guest||(!force&&Date.now()-sent<15000))return;
   sent=Date.now();
   sessionStorage.setItem("aw.duo",JSON.stringify({...p,id,ep,t}));
   put(p.key,"progress",id,{episode:ep,position_sec:Math.floor(t)}).catch(ctx.fail);

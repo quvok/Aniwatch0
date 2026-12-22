@@ -15,7 +15,13 @@ window.fetch=async input=>{
 const started=Date.now();
 let timer=setInterval(()=>{
  if(document.querySelector('.home-primary .card[data-anime-id="1000000123"]')&&document.querySelector('#hw h1')?.textContent==='Проверка'){
-  clearInterval(timer);setTimeout(()=>report('/pass'),300);
+  clearInterval(timer);
+  document.querySelector('[data-ax="layout"]').click();
+  if(!document.querySelector("dialog.ax input[data-key=hero]"))return fail("layout");
+  document.querySelector('dialog.ax [data-ax="save"]').click();
+  document.querySelector('.ax-tools [data-ax="moments"]').click();
+  if(!document.querySelector('dialog[open] h2')?.textContent.includes('момент'))return fail("moments");
+  setTimeout(()=>report('/pass'),300);
  }else if(Date.now()-started>6000){clearInterval(timer);fail(document.body.innerText)}
 },80);
 </script><script type="module" src="/js/app.js"></script></body></html>
