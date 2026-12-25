@@ -10,9 +10,11 @@ const report=window.fetch.bind(window);
 const fail=m=>report('/fail?'+encodeURIComponent(String(m).slice(0,600)));
 window.onerror=(msg,url,line,col,error)=>fail(error?.stack||msg+" "+url+":"+line);
 window.onunhandledrejection=e=>fail(e.reason?.stack||e.reason);
+let primaryAt,secondaryAt;
 window.fetch=async input=>{
  const url=String(input);
- if(url.includes('anilibria.top'))return new Promise(()=>{});
+ if(url.includes('anilibria.top')){primaryAt??=performance.now();return new Promise(()=>{})}
+ if(url.includes('/graphql'))secondaryAt??=performance.now();
  if(url.includes('/graphql'))return Response.json({data:{popular:[{id:123,name:'Test Pilot',russian:'Проверка',status:'released',episodes:12,genres:[]}],ongoing:[],recent:[]}});
  if(url.includes("/animes?"))return Response.json([{id:444,name:"Swipe",status:"released",episodes:12,genres:[]}]);
  return Response.json([]);
@@ -42,6 +44,7 @@ let timer=setInterval(async ()=>{
  }
  if(document.querySelector('.home-primary .card[data-anime-id="1000000123"]')&&document.querySelector('#hw h1')?.textContent==='Проверка'){
   clearInterval(timer);
+  if(primaryAt==null||secondaryAt==null||Math.abs(secondaryAt-primaryAt)>400)return fail("Catalog requests did not start together");
   document.querySelector('[data-ax="layout"]').click();
   if(!document.querySelector("dialog.ax input[data-key=hero]"))return fail("layout");
   document.querySelector('dialog.ax [data-ax="save"]').click();
@@ -57,4 +60,12 @@ let timer=setInterval(async ()=>{
   setTimeout(()=>location.replace("/?page=profile"),100);
  }else if(Date.now()-started>6000){clearInterval(timer);fail(document.body.innerText)}
 },80);
-</script><script type="module" src="/js/app.js"></script></body></html>
+</script>
+<script type="module" async>
+ if(route==="home"){
+   const {startHomeFeed}=await import("/js/core/home-feed.js");
+   const first=startHomeFeed();
+   if(first!==startHomeFeed())fail("Duplicate home feed");
+ }
+</script>
+<script type="module" src="/js/app.js"></script></body></html>

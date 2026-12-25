@@ -9,7 +9,7 @@ import { displayTitle, spanishTitleIds } from "./core/anime-language.js";
 import { genreLabel, statusLabel } from "./core/anime-labels.js";
 import { fetchAnimeGenres as fetchDedicatedAnimeGenres } from "./api/genders.js";
 import { fetchAnimeGenres as fetchShikimoriGenreList } from "./api/shikimori.js";
-import { fetchRandomAnime, fetchCatalogPage, fetchAnimeByIds, fetchAnimeById, fetchAnimePostersByIds, fetchAnimeRelated, fetchAnimeSimilar, fetchHomeAnime, fetchAnimeCredits, fetchPersonAnime, fetchAnimeGenresByIds } from "./api/shikimori.js";
+import { fetchRandomAnime, fetchCatalogPage, fetchAnimeByIds, fetchAnimeById, fetchAnimePostersByIds, fetchAnimeRelated, fetchAnimeSimilar, fetchAnimeCredits, fetchPersonAnime, fetchAnimeGenresByIds } from "./api/shikimori.js";
 import { renderAnimeCard } from "./components/anime-card.js";
 import { loadLocalState, initializeLocalState, saveLocalState, normalizeState } from "./core/storage.js";
 import { initializeSupabaseAuth, signInWithEmail, signUpWithEmail, signOut, restoreCloudState, scheduleCloudSync, saveEpisodeProgress, saveEpisodeProgressBatch, uploadProfileAvatar, uploadProfileBanner, saveProfileDetails, saveProfilePrivacy, fetchPublicProfile, loadRecommendationFeedback, saveRecommendationFeedback, loadCalendarFollows, saveCalendarFollow, saveWatchTimeSessions, loadWatchTimeStats } from "./core/supabase.js";
@@ -32,7 +32,7 @@ import { createRoomCode, connectRoom, sendRoomEvent, disconnectRoom } from "./co
 import { searchProfiles, loadSocialHub, sendFriendRequest, respondFriendRequest, removeFriend, sendWatchInvite, respondWatchInvite, subscribeSocialUpdates } from "./core/friends.js";
 import { fetchLibrary, mergeImportedLibrary } from "./core/library-import.js";
 import { mountStreamPlayer } from "./core/streaming-player.js";
-import { fetchAniLibriaHomeCollections } from "./api/anilibria.js";
+import { startHomeFeed } from "./core/home-feed.js";
 import { searchKodikAnime } from "./api/kodik.js";
 import { fetchShikimoriCalendar } from "./api/shikimori.js";
 import { renderCalendarPage } from "./pages/calendar.js";
@@ -1222,6 +1222,7 @@ function loadLegacyItems(){
  }catch(error){}
 }
 async function boot(){
+ if(activePage()==="home")startHomeFeed();
  S=await initializeLocalState(S,value=>{S=value});
  loadLegacyItems();
  hydrateStash();
@@ -1252,30 +1253,22 @@ async function boot(){
 }
 
 async function loadHomeCollections(){
- const keys=["popular","ongoing","recent"];
- const valid=data=>keys.some(key=>Array.isArray(data?.[key])&&data[key].some(item=>Number(item?.id)>0));
- const requireData=data=>{if(!valid(data))throw new Error("Empty home feed");return data};
- const curated=activePage()==="home";
- let fallback=null,source=null;
- for(const key of curated?["aw-home-anilibria-shiki-v4","aw-shiki-home"]:["aw-shiki-home"]){
-  try{
-   const cached=JSON.parse(localStorage.getItem(key));
-   if(!valid(cached?.source))continue;
-   fallback??=cached.source;
-   if(Date.now()-cached.at<900000){source=cached.source;break}
-  }catch{}
+ const home=activePage()==="home";
+ const {initial,network}=startHomeFeed(home);
+ if(initial){
+  // Render immediately. Background refresh updates the next visit without moving the page.
+  installHome(initial);
+  return;
  }
- if(!source){
-  // Title matching may take dozens of sequential calls. Never block first paint on it.
-  const primary=curated?loadCuratedHomeCollections().then(requireData):null;
-  const secondary=async()=>{if(primary)await Promise.race([primary.catch(()=>null),new Promise(r=>setTimeout(r,800))]);return requireData(await loadShikimoriHomeCollections())};
-  const first=Promise.any([primary,secondary()].filter(Boolean)).catch(()=>null);
-  source=await Promise.race([first,new Promise(r=>setTimeout(()=>r(null),fallback?300:8500))])||fallback;
-  if(!source&&curated){
-   first.then(late=>{if(late&&!D.length&&activePage()==="home"){installHome(late);draw()}});
-  }
- }
+ let timeout;
+ const source=await Promise.race([network,new Promise(resolve=>{
+  timeout=setTimeout(()=>resolve(null),8500);
+ })]);
+ clearTimeout(timeout);
  installHome(source);
+ if(!source&&home)network.then(late=>{
+  if(late&&!D.length&&activePage()==="home"){installHome(late);draw()}
+ });
 }
 function installHome(source){
  var seen=new Set();
@@ -1296,44 +1289,6 @@ function installHome(source){
  D.forEach(anime=>{M[anime.id]=anime});
 }
 
-async function loadCuratedHomeCollections(){
- var cached;
- try{cached=JSON.parse(localStorage.getItem("aw-home-anilibria-shiki-v5")||"null")}catch(error){}
- if(cached?.source&&Date.now()-cached.at<15*60*1000)return cached.source;
- try{
-  var source=await fetchAniLibriaHomeCollections();
-  try{localStorage.setItem("aw-home-anilibria-shiki-v5",JSON.stringify({source,at:Date.now()}))}catch(error){}
-  return source;
- }catch(error){
-  console.warn("[AniWatch] AniLibria home collections unavailable:",error);
-  return cached?.source||null;
- }
-}
-
-async function loadShikimoriHomeCollections(){
- var source,cached;
- try{cached=JSON.parse(localStorage.getItem("aw-shiki-home")||"null")}catch(error){}
- if(cached?.source&&Date.now()-cached.at<15*60*1000)source=cached.source;
- if(!source){
-  try{
-   source=await fetchHomeAnime();
-   if(![source.popular,source.ongoing,source.recent].some(list=>list?.length))throw new Error(tr("Нет данных главной", "La página de inicio no tiene datos"));
-   try{localStorage.setItem("aw-shiki-home",JSON.stringify({source,at:Date.now()}))}catch(error){}
-  }catch(error){
-   source=cached?.source;
-   if(!source){
-    var signal=AbortSignal.timeout(8000);
-    var [popular,ongoing,recent]=await Promise.allSettled([
-     fetchCatalogPage({limit:15,order:"popularity",signal}),
-     fetchCatalogPage({limit:24,order:"popularity",status:"ongoing",signal}),
-     fetchCatalogPage({limit:30,order:"aired_on",status:"released",signal})
-    ]);
-    source={popular:popular.value,ongoing:ongoing.value,recent:recent.value};
-   }
-  }
- }
- return source;
-}
 var xCF={g:"",y:"",season:"",st:"",f:"",o:"POPULARITY_DESC",q:"",minScore:"",p:1,more:true,busy:false,k:0},xSearchRequest=0,xIO=null,xGenrePromise=null,xGenreOptions=null;
 var xSO=[["POPULARITY_DESC",tr("Популярные", "Populares")],["SCORE_DESC",tr("По рейтингу", "Mejor valorados")],["START_DATE_DESC",tr("Сначала новые", "Más recientes")],["TITLE_ROMAJI",tr("По названию", "Por título")]],
 xST=[["RELEASING",tr("Онгоинг", "En emisión")],["FINISHED",tr("Завершён", "Finalizado")],["NOT_YET_RELEASED",tr("Скоро", "Próximamente")]],
